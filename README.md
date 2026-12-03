@@ -305,6 +305,11 @@ installed and opened on a MacBook Air M1 (8 GB, macOS 15.2 Sequoia) on 7 Oct. 20
 installation guide). Step by step:
 [`docs/INSTALLATION.md`](docs/INSTALLATION.md).
 
+The [Linux VST3 and LV2 preview guide](docs/INSTALLATION.md#linux-plugin-preview)
+covers installation in Ardour, audio routing and restoring the two sources.
+The [distribution plan](docs/PLANO_DISTRIBUICAO_PLUGIN_WEB.md) records the
+preview's test results and compatibility requirements.
+
 To build a fresh set yourself, open **Actions** on GitHub and run the
 **Package (Linux/Windows/macOS)** workflow (`.github/workflows/
 package.yml`); it also runs automatically on any `v*` tag push. Each
@@ -751,6 +756,11 @@ do macOS está selado e que os pacotes Linux abrem em Debian 12, Ubuntu
 (8 GB) e instalado e aberto num MacBook Air M1 (8 GB, macOS 15.2 Sequoia) em 7 out. 2026 (depois de liberado — ver
 o guia de instalação). Passo a passo:
 [`docs/INSTALLATION.md`](docs/INSTALLATION.md).
+
+O [guia da prévia VST3 e LV2 no Linux](docs/INSTALLATION.md#prévia-dos-plugins-no-linux)
+cobre a instalação no Ardour, o roteamento de áudio e a restauração das
+duas fontes. O [plano de distribuição](docs/PLANO_DISTRIBUICAO_PLUGIN_WEB.md)
+registra os testes e os requisitos de compatibilidade da prévia.
 
 Pra gerar um conjunto novo você mesmo, abra **Actions** no GitHub e rode o
 workflow **Package (Linux/Windows/macOS)** (`.github/workflows/
@@ -1257,6 +1267,11 @@ installé, que l'app macOS est scellée et que les paquets Linux s'ouvrent sur
 Debian 12, Ubuntu 24.04, Fedora et Arch. Sur machine réelle, il a été
 installé sur un Windows 10 (8 Go), puis installé et ouvert sur un MacBook Air M1 (8 Go, macOS 15.2 Sequoia) le
 7 oct. 2026 (après l'avoir autorisé — voir le guide d'installation). Pas à pas : [`docs/INSTALLATION.md`](docs/INSTALLATION.md).
+
+Le [guide de la préversion VST3 et LV2 sous Linux](docs/INSTALLATION.md#linux-plugin-preview)
+décrit l’installation dans Ardour, le routage audio et la restauration des
+deux sources. Le [plan de distribution](docs/PLANO_DISTRIBUICAO_PLUGIN_WEB.md)
+recense les essais et les conditions de compatibilité.
 
 Pour générer un nouveau jeu vous-même, ouvrez **Actions** sur GitHub et
 lancez le workflow **Package (Linux/Windows/macOS)**
@@ -1785,6 +1800,11 @@ que la app de macOS está sellada y que los paquetes Linux abren en Debian
 Windows 10 (8 GB) y se instaló y abrió en un MacBook Air M1 (8 GB, macOS 15.2 Sequoia) el 7 oct. 2026 (tras
 autorizarlo — ver la guía de instalación). Paso a paso:
 [`docs/INSTALLATION.md`](docs/INSTALLATION.md).
+
+La [guía de la versión de prueba VST3 y LV2 para Linux](docs/INSTALLATION.md#linux-plugin-preview)
+explica la instalación en Ardour, el enrutamiento de audio y la restauración
+de las dos fuentes. El [plan de distribución](docs/PLANO_DISTRIBUICAO_PLUGIN_WEB.md)
+recoge las pruebas y los requisitos de compatibilidad.
 
 Para generar un nuevo conjunto usted mismo, abra **Actions** en GitHub y
 ejecute el workflow **Package (Linux/Windows/macOS)**

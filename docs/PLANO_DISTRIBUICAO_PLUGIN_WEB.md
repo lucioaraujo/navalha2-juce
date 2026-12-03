@@ -1,0 +1,389 @@
+# Navalha 2 JUCE — distribuição em plugins e web
+
+## Escopo
+
+Este plano trata da migração JUCE em `NAVALHA2_JUCE`. A aplicação Pure
+Data/Web em `NAVALHA2_PD` continua sendo uma versão paralela e a referência
+funcional existente. A branch de trabalho parte de `origin/main` em
+`0314003` (Navalha 2 JUCE 0.2.2). Os arquivos locais modificados no checkout
+`release-0.2.0` foram preservados e não fazem parte desta branch.
+
+## Ponto de retomada
+
+A branch `navalha2-plugin-distribution` tem uma prévia Linux x86-64 em VST3
+e LV2. O VST3 foi aberto no Ardour 8.4 com o layout Arcade do standalone,
+duas fontes restauradas, reprodução, roteamento do master e escuta física
+confirmada pelo autor. O LV2 foi instanciado e teve o estado A/B salvo e
+restaurado em sessões de teste via `ardour8-lua`. Sua interface gráfica e
+saída pelo dispositivo do Ardour continuam por verificar.
+
+O plugin recebe o callback do host e entrega duas saídas de áudio. Nesta
+prévia, o transporte é operado pelo PLAY do Navalha. A sincronização de
+transporte da DAW e a entrada MIDI ainda não foram implementadas. O estado
+da sessão incorpora os WAVs dos bancos A/B. A biblioteca aceita também
+AIFF, FLAC, Ogg Vorbis e MP3, que entram no estado como WAV float de 32 bits.
+O projeto portátil conserva o limite de 256 MiB.
+
+Os pacotes locais exigem glibc 2.38. O release deve passar pela construção
+com teto glibc 2.35 e pela abertura em host nessa base antes de divulgar a
+mesma compatibilidade Linux dos pacotes standalone. O workflow de prévia
+tem disparo manual. Para encontrá-lo e executá-lo no GitHub, o arquivo
+precisa estar na branch padrão. [GitHub Actions](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/manually-run-a-workflow)
+
+Instruções para instalar, carregar A/B e ligar o master do Ardour estão no
+[guia de instalação](INSTALLATION.md#prévia-dos-plugins-no-linux).
+
+### Gerar a prévia Linux
+
+Na raiz deste repositório, use um checkout externo do JUCE 9.0.3 e um
+diretório de saída vazio para os arquivos da prévia.
+
+```bash
+CMAKE_BUILD_PARALLEL_LEVEL=1 cmake -S . -B .local-build/plugin-preview \
+  -DCMAKE_BUILD_TYPE=Release \
+  -DNAVALHA_JUCE_PATH=/caminho/para/JUCE-9.0.3 \
+  -DNAVALHA_ENABLE_WEBVIEW=OFF \
+  -DNAVALHA_BUILD_TESTS=OFF -DNAVALHA_BUILD_TOOLS=OFF
+cmake --build .local-build/plugin-preview --parallel 1 \
+  --target Navalha2Plugin_VST3 Navalha2Plugin_LV2
+bash packaging/linux/empacotar-plugins.sh \
+  .local-build/plugin-preview .local-build/plugin-preview-packages
+(cd .local-build/plugin-preview-packages && sha256sum --check SHA256SUMS)
+```
+
+O empacotador aceita `2.35` como último argumento para verificar o teto de
+glibc planejado para o release. O teste de abertura no host complementa
+essa verificação. A rotina de Ubuntu 22.04 é definida no
+[workflow de prévia](../.github/workflows/package-linux-plugins.yml).
+
+## Diagnóstico de partida
+
+Registro da situação antes da implementação.
+
+- O produto JUCE é atualmente um aplicativo standalone criado com
+  `juce_add_gui_app` e `juce::AudioAppComponent`.
+- `navalha_core` contém `AudioEngine`, sessão, sequenciador, mixer estéreo e
+  estágio de saída. O motor processa blocos sem alocar no callback e já tem
+  preparação de sample rate, transporte e telemetria de segurança.
+- A aplicação e o motor são acoplados pelo estado de sessão, carregamento de
+  fontes, restauração de projetos, comandos, gravação e controles do editor.
+  Não há hoje uma classe `juce::AudioProcessor`, alvos de plugin no CMake ou
+  estado de parâmetros serializado pela API de plugin.
+- `MainComponent` herda de `juce::AudioAppComponent`, cria seu próprio
+  `SessionModel` e `AudioEngine`, e inicia o dispositivo standalone por
+  `setAudioChannels()`. O callback em
+  `MainComponent::getNextAudioBlock()` também inclui preview de biblioteca e
+  a saída Maestruc. Um plugin precisa ligar o callback da DAW ao mesmo fluxo
+  de áudio sem iniciar o dispositivo, acoplar o estado de sessão à vida do
+  editor ou exigir que a janela do plugin permaneça aberta para tocar.
+- Os bancos A/B são buffers estéreo carregados de WAV ou restaurados de
+  projetos portáteis. A cópia e leitura do conteúdo no `AudioProcessor` devem
+  ocorrer fora do callback. A troca de fontes precisa suspender e retomar o
+  motor com segurança, e o estado hospedado deve restaurar arquivos incorporados
+  ou indicar fontes externas ausentes.
+- O JUCE está fixado em 9.0.3. O projeto documenta código Navalha sob
+  GPL-3.0-or-later e JUCE sob AGPL-3.0-only. Antes de distribuir plugins,
+  revisar avisos, oferta de código-fonte, licenças de SDK e condições de cada
+  formato no pacote específico.
+- A versão PD/Web já roda no navegador como instrumento próprio. O site JUCE
+  atual informa e distribui os pacotes da migração nativa. Um build web JUCE
+  será tratado como alvo de produto separado, com UX offline, armazenamento,
+  importação de áudio e limites do navegador definidos antes da paridade.
+
+## Alvos de distribuição
+
+| Alvo | Plataformas | Estado atual | Próxima validação |
+|---|---|---|---|
+| Standalone | Linux, Windows, macOS | release desktop existente e alvo Linux recompilado na branch | manter os instaladores e repetir a validação do standalone no próximo release |
+| VST3 | Linux | prévia com abertura, reprodução e estado A/B testados no Ardour 8.4 | janela estreita e execução do pacote na base glibc 2.35 |
+| LV2 | Linux | prévia com descoberta, instanciação e estado A/B confirmados via `ardour8-lua` | editor, reprodução completa no host e pacote na base glibc 2.35 |
+| VST3, AU | Windows, macOS | alvos declarados no CMake conforme o sistema | compilar em cada plataforma e abrir em host local antes de anunciar suporte |
+| Web | navegador | a linhagem PD/Web existe como projeto próprio | definir um protótipo JUCE/WebAssembly e avaliar importação, áudio e persistência |
+
+VST3 é o primeiro protótipo por poder exercitar a fronteira de plugin em mais
+de um sistema. LV2 é a primeira prioridade de distribuição livre no Linux.
+AU pode acompanhar os builds macOS. O alvo web precisa preservar o fluxo
+criativo com duas fontes, recorte, gesto, sequenciamento e projetos portáteis,
+respeitando permissões de áudio e arquivos do navegador.
+
+## Sequência proposta no início do trabalho
+
+1. Extrair o ciclo de vida do áudio, os buffers de fontes e a sessão de
+   `MainComponent` para um núcleo de execução sem dispositivo. A aplicação
+   standalone e o `AudioProcessor` devem compartilhar essa autoridade e o
+   estágio de segurança.
+2. Construir o primeiro VST3 como instrumento estéreo, com processamento
+   offline sem GUI, estado de projeto restaurável, editor com carregamento de
+   fontes A/B e sincronização de transporte quando o host oferecer essa
+   informação.
+3. Testar VST3 com validação automatizada de plugin e pelo menos um host Linux,
+   preservar o standalone e verificar gravação/saída no Maestruc.
+4. Adicionar LV2 e AU sobre a mesma fronteira de áudio, com pacotes e
+   metadados próprios, e validar cada formato em hosts disponíveis.
+5. Auditar o site atual para apresentar separadamente instalação standalone,
+   formatos de plugin e execução web, com disponibilidade real por sistema.
+6. Definir o escopo do JUCE WebAssembly depois de um protótipo de áudio,
+   importação de arquivos e persistência. A versão PD/Web existente continua
+   acessível durante essa avaliação.
+
+## Registro desta etapa
+
+- Objetivo: iniciar a distribuição do Navalha 2 JUCE como plugin e ampliar as
+  formas de acesso, incluindo web.
+- Fonte examinada: branch `origin/main` do repositório público
+  `navalha2-juce`, commit `0314003`.
+- Validação executada: inspeção de CMake, alvo de áudio JUCE, estado do motor,
+  documentação de licença, site e formatos de distribuição existentes.
+- Build e testes não executados nesta etapa de arquitetura.
+- Próximo marco: criar a fronteira de processamento compartilhável e o
+  protótipo VST3 no branch `navalha2-plugin-distribution`.
+
+## Retomada — 2 de dezembro de 2026
+
+- Implementados no branch local `navalha2-plugin-distribution` os alvos JUCE
+  de VST3 e LV2 Linux e um `AudioProcessor` estéreo que hospeda a interface
+  Navalha. O callback do host alimenta o `AudioEngine`; nenhum dispositivo
+  standalone é iniciado no plugin.
+- A troca de fontes e a serialização do estado suspendem os callbacks do host
+  e aguardam os blocos ativos terminarem. O estado usa um projeto portátil ZIP
+  com dados de fontes A/B. O acesso ao editor durante salvar/restaurar usa
+  `MessageManagerLock`.
+- VST3 e LV2 foram compilados em Release com JUCE 8.0.13. VST3 está em
+  `.local-build/plugin-build/src/app/Navalha2Plugin_artefacts/Release/VST3/`;
+  LV2 em `.../Release/LV2/`. A checagem de recursos estava em 17 GiB
+  disponíveis, swap sem uso e 951 GiB livres no volume.
+- A reconstrução do alvo standalone começou para confirmar a compilação do
+  caminho sem plugin. Foi interrompida a pedido do autor antes do reinício,
+  durante `juce_graphics_Harfbuzz.cpp`, em aproximadamente 81%. Retomar com:
+
+  ```sh
+  cmake --build .local-build/plugin-build --target Navalha2Juce --parallel 1
+  ```
+
+- Não havia `pluginval` nem `lv2info` instalados. Não foi feita validação de
+  abertura em DAW, teste de reprodução hospedada ou validação visual do editor.
+  Não foi feito commit nem push. A versão web JUCE continua sem protótipo.
+- Depois do build standalone, validar bundles por inspeção e procurar um host
+  local disponível. Rever a gravação/restauração do estado com fontes A/B,
+  corrigir achados e então avançar empacotamento e documentação do site.
+
+## Retomada — 3 de dezembro de 2026
+
+- Seguidas as governanças de entrada do `VM_STUDIO_ARCHIVE` e do RASGO; consulta
+  do Painel Mestre, governança RASGO, estratégia/inventário de instrumentos e
+  Atlas. O Navalha 2 permanece instrumento independente, com autoria original
+  de Glerm Soares e desenvolvimento atual de Lúcio Araújo.
+- Preflight: 23 GiB RAM, 19 GiB disponíveis, swap de 2 GiB sem uso e 959 GiB
+  livres no volume; sem build concorrente. Build retomado exatamente com
+  `cmake --build .local-build/plugin-build --target Navalha2Juce --parallel 1`.
+  Standalone Release concluiu com sucesso (100%).
+- Bundle VST3 presente em
+  `.local-build/plugin-build/src/app/Navalha2Plugin_artefacts/Release/VST3/Navalha 2.vst3/`
+  com módulo Linux x86_64; bundle LV2 presente em
+  `.local-build/plugin-build/src/app/Navalha2Plugin_artefacts/Release/LV2/Navalha 2.lv2/`
+  com biblioteca e descritores TTL. Ardour 8.4 foi localizado. `DISPLAY=:0`;
+  nenhum `pluginval` ou `lv2info` encontrado. Ainda não foi feita abertura real
+  em sessão Ardour, reprodução hospedada ou round-trip do projeto com fontes
+  A/B; não declarar esses critérios validados.
+- Nenhuma alteração no checkout `release-0.2.0`; as alterações locais desta
+  branch seguem preservadas. Não houve commit nem push.
+- Próximo passo: executar validação no Ardour pela sessão gráfica local (sem
+  Xephyr), carregar fontes A/B, reproduzir e salvar/reabrir o projeto; então
+  corrigir achados. Depois, definir pacote de plugins por formato e artefato
+  web/site. A versão JUCE Web ainda não tem protótipo, e publicação no site ou
+  release remoto não foi executada.
+
+### Incidente de host e correção — 3 de dezembro de 2026
+
+- Durante o primeiro arraste de um arquivo da Audio Library para SOURCE A/B,
+  Ardour 8.4 fechou com SIGSEGV. O core dump confirmou o topo da pilha em
+  `AudioLibraryList::refreshComponentForRow` (`lambda #1`), chamado por
+  `RowComponent::mouseDown`; portanto a falha ocorreu na seleção da linha,
+  antes da conclusão do carregamento do WAV. A hipótese técnica é invalidação
+  do callback da linha durante o refresh provocado por `ListBox::selectRow`.
+- `RowComponent::mouseDown` foi alterado para manter cópia própria da ação de
+  seleção durante o refresh e usar `SafePointer` antes de repintar. O alvo
+  `Navalha2Plugin_VST3` compilou em Release com sucesso. A correção ainda não
+  foi testada no Ardour. O bundle em `~/.vst3` continua sendo a versão anterior
+  até ser substituído e o host reiniciado.
+- Próximo passo: substituir o bundle instalado pela versão recém-compilada,
+  reabrir o Ardour e verificar seleção/arraste. Só depois testar carregamento
+  pelas ações LOAD A/B, áudio conectado, reprodução e salvar/restaurar projeto.
+  Preservar a sessão recuperada e evitar nova tentativa com a versão antiga.
+- Em seguida, o bundle novo foi instalado em `~/.vst3` após preservar a versão
+  anterior como `.pre-fix`; o SHA-256 do módulo instalado coincide com o build
+  Release. O scanner VST3 do Ardour primeiro identificou cache obsoleto; após
+  revarredura autorizada, encontrou `Navalha 2` (VST3, Instrument|Synth,
+  0.2.2, 0 entradas de áudio/2 saídas) e salvou o cache. Falta fechar e abrir
+  Ardour para confirmar a presença no seletor e então testar interação. A
+  revarredura não carregou a interface nem testou áudio.
+
+### Revisão de consistência e falha da Audio Library — 3 de dezembro de 2026
+
+- Confirmada outra divergência na descoberta de fontes: o `DirectoryIterator`
+  do JUCE usa comparação sensível à caixa no Linux, mas a biblioteca buscava
+  com curingas minúsculos (`*.wav`, `*.aiff`). Isso ocultava `.WAV`/`.AIFF`,
+  embora o decoder aceitasse essas extensões sem diferenciar caixa. A varredura
+  agora percorre arquivos em fluxo e valida extensões via `hasFileExtension`,
+  mantendo limite de 512 listados, ordenação determinística dos selecionados e
+  aviso explícito quando há mais arquivos e a busca fica limitada.
+- Corrigida a ação de seleção da Audio Library para preservar uma cópia do
+  callback enquanto a ListBox atualiza suas linhas; usa `SafePointer` antes de
+  repintar. A hipótese é sustentada pelo core dump do Ardour em `mouseDown`,
+  porém precisa de validação gráfica após instalar o build mais recente.
+- `loadSource` agora retoma o motor de áudio se uma exceção ocorrer depois da
+  suspensão; erro inesperado também recebe estado visível.
+- `test_core.sh` falhava no link por omitir `src/core/LegacyFormat.cpp`; a
+  lista de fontes foi corrigida. `./test_core.sh` passou: “Navalha JUCE
+  migration core contracts: OK”.
+- Standalone, VST3 e LV2 Linux foram recompilados em Release com as mudanças;
+  os três alvos passaram. O scanner VST3 do Ardour encontrou o build atual,
+  mas cache para o caminho do build não pôde ser escrito no sandbox. O bundle
+  instalado/hash-validado é anterior às mudanças mais recentes da biblioteca;
+  ainda falta copiar o build atual para `~/.vst3`, reiniciar o Ardour e validar
+  GUI, seleção/arraste, áudio, reprodução e round-trip de estado.
+- Limitação de biblioteca: diretórios com mais de 512 fontes exibem um conjunto
+  limitado e a busca só cobre esse conjunto; a interface agora informa essa
+  condição. Não foi possível confirmar se isso explica a pasta escolhida pelo
+  autor. Formatos aceitos permanecem WAV/AIFF.
+- Não houve commit, push ou publicação web. Distribuição web e teste com áudio
+  ativo permanecem pendentes; não declarar pronto antes dessas validações.
+
+### Ampliação dos formatos de fonte
+
+- `src/app/AudioSourceImport.{h,cpp}` reúne a lista usada pela Audio Library,
+  pelo arraste, pelos seletores de fonte e pelo importador. WAV/WAVE e AIFF/AIF
+  continuam disponíveis. FLAC, Ogg Vorbis (`.ogg`) e MP3 foram acrescentados
+  com os decodificadores JUCE já compilados no aplicativo e nos plugins. Os
+  filtros aceitam maiúsculas e minúsculas. M4A/AAC e Ogg Opus ficam fora
+  desta etapa. A lista permanece limitada a 512 arquivos.
+- A troca de pasta limpa filtro e seleção anterior e indica quando não há
+  fontes compatíveis. O editor do plugin agora contém o componente JUCE
+  necessário ao arraste. O duplo clique da biblioteca usa uma cópia da ação
+  pelo mesmo motivo da correção de seleção. A ajuda integrada explica os
+  formatos em quatro línguas.
+- O WAV original entra no projeto portátil byte por byte. As outras fontes
+  são decodificadas em blocos e guardadas como WAV float de 32 bits no ZIP,
+  preservando o sinal decodificado sem alterar o arquivo de origem. O ZIP
+  mantém o limite existente de 256 MiB. Nos dois MP3 de teste o JUCE retornou
+  23.040 quadros para um original PCM de 21.168 a 44,1 kHz. A importação
+  MP3 conserva o atraso e preenchimento que o leitor entrega.
+- A prova local em `.local-build/audio-import-check.rTYWgt/` usou WAV, WAVE,
+  AIFF, FLAC, Ogg Vorbis, MP3 estéreo CBR e MP3 mono VBR sintéticos. Passaram
+  no filtro, na abertura do leitor de prévia, na decodificação, na recuperação
+  de A/B e de um passo do padrão pelo ZIP e na reprodução das fontes pelo
+  motor offline. MP3 inválido, M4A e Ogg Opus foram rejeitados. Os SHA-256
+  confirmaram que os originais ficaram intactos.
+- No Ardour 8.4 via `ardour8-lua`, LV2 e VST3 foram instanciados em sessões
+  temporárias. Para cada formato, o Ardour reabriu uma sessão com um estado
+  de teste contendo MP3 em A e Ogg Vorbis em B e salvou outro estado. Os WAVs
+  recuperados nos dois bancos são idênticos byte por byte. A prova de Ardour
+  cobre o estado do plugin. A reprodução foi exercitada pelo motor offline.
+- Os três alvos Linux Release passaram com JUCE 8.0.13 e um job por vez.
+  O VST3 novo foi instalado em `~/.vst3` com o backup anterior preservado.
+  O Ardour salvou o cache da última varredura. O módulo instalado coincide
+  com o build (SHA-256
+  `15d47c0d85a4d84ba38681571e774df37517db1847951ede8df55e8c0029ba26`).
+- Próximo marco no Ardour gráfico: testar a pasta com formatos mistos,
+  seleção, prévia, arraste e saída pelo dispositivo em sessão descartável.
+  O checkout `release-0.2.0` permanece fora desta etapa.
+- Antes da distribuição, incorporar ao pacote os avisos do JUCE e dos codecs
+  usados e atualizar a documentação do site para a versão efetivamente
+  lançada. O código de MP3 deste checkout do JUCE tem um aviso específico no
+  cabeçalho de `juce_MP3AudioFormat.cpp`. O site atual continua descrevendo
+  o release público anterior.
+
+### Validação gráfica e prévia Linux
+
+- Ardour 8.4 gráfico, no X11 do desktop, com sessão e preferências separadas
+  em `.local-build/distribution-qa.IWpMQ7/gui/`. A primeira abertura por
+  caminho de snapshot fez o Ardour criar uma sessão vazia no diretório padrão
+  `~/Untitled-2026-12-03-22-17-14/`. Fechada essa instância, o procedimento
+  foi corrigido para abrir o diretório da sessão e usar um diretório de teste
+  como padrão. O cache isolado precisou catalogar o VST3 no mesmo caminho que
+  o Ardour gráfico varre, `~/.vst3/Navalha 2.vst3`.
+- No editor VST3 aberto, CHOOSE FOLDER encontrou três arquivos (FLAC, OGG e
+  MP3). O arraste colocou `source.FLAC` em A. O filtro por MP3, o duplo
+  clique para prévia e LOAD B carregaram `stereo.MP3` em B. As capturas
+  `library.png`, `drag-flac.png` e `source-b.png` mostram as etapas.
+- O Ardour exibiu sinal nos medidores da faixa e do master. A sessão gerada
+  inicialmente pelo host offline tinha saídas JACK persistidas e nenhuma
+  conexão ativa no ALSA. No Audio Connection Manager, Master L/R foi ligado
+  a Hardware Out Left/Out Right do HDA Intel PCH. `device-routed.png` e
+  `routed-playback.png` mostram as duas conexões e o sinal estéreo. A
+  confirmação de escuta física depende do dispositivo e do autor.
+- A sessão foi salva pelo Ardour gráfico. A cópia aberta e salva novamente
+  via `ardour8-lua` com o VST3 extraído do pacote preservou byte por byte
+  a fonte A (FLAC, 169.486 bytes no WAV portátil) e B (MP3, 184.462 bytes).
+- O editor exibia AUDIO DISCONNECTED consultando o dispositivo do standalone.
+  `src/app/Main.cpp` agora mostra HOST AUDIO quando o host prepara o
+  processamento e WAITING FOR HOST após liberar os recursos. O botão orienta
+  sobre a saída do host. O layout hospedado reserva mais espaço para os
+  arquivos da biblioteca. Standalone, VST3 e LV2 recompilados em Release.
+  A sessão gráfica aberta manteve o binário anterior durante a escuta.
+- `packaging/linux/empacotar-plugins.sh` gera dois arquivos de prévia e
+  SHA256SUMS. A saída local ficou em
+  `.local-build/distribution-qa.IWpMQ7/packages/`. Ambos foram extraídos,
+  comparados com os módulos Release e carregados em sessões temporárias do
+  Ardour. A análise dos símbolos apontou glibc 2.38 como mínimo dos dois
+  módulos. Recompilar e testar numa distribuição base antes de anunciar a
+  mesma cobertura Linux dos instaladores standalone.
+- As quatro páginas de instalação em `docs/site/` distinguem downloads
+  desktop, prévia VST3/LV2 e a linhagem Pure Data/Web. A checagem de SEO
+  passou nas 17 páginas. O gerador de idiomas apontou três páginas iniciais
+  já defasadas. As fontes e as versões geradas dessas páginas iniciais
+  não foram alteradas nesta etapa.
+- Próximo marco: retestar a interface do build empacotado e confirmar escuta
+  física. Preparar o build Linux para a base de compatibilidade de release
+  e ligar os downloads do site aos arquivos e fontes correspondentes quando
+  houver versão pública.
+
+### Layout do standalone no editor VST3
+
+- O autor confirmou a escuta no Ardour após ligar as duas saídas do master.
+  Na abertura do build empacotado, confirmou-se o indicador HOST AUDIO. A
+  inspeção encontrou duas diferenças. O editor incorporava o painel sem
+  `NavigationContainer` e a restauração com álbum tentava escrever nas
+  preferências do standalone. A exceção podia interromper a ligação das
+  fontes ao motor, embora os bytes já estivessem carregados.
+- `src/app/Main.cpp` passou a usar o mesmo `NavigationContainer` nos dois
+  modos, com o estado do plugin ainda no processador. Voltaram o estilo
+  Arcade, as abas, a seleção de idioma, o rodapé, a rolagem e as janelas
+  auxiliares. A janela larga mostra o painel em duas colunas. Em janelas
+  estreitas o editor usa o painel vertical e permite rolar nos dois eixos.
+  A abertura de uma sessão conserva os dados do álbum na instância e
+  desliga as referências antigas do motor antes de trocar os buffers.
+- VST3, LV2 e standalone Release recompilados com JUCE 8.0.13. No Ardour
+  gráfico, em janela de 1.840 px, a captura `gui/arcade-final-pt.png`
+  mostra a moldura compartilhada em português, HOST AUDIO, PROJECT OPENED
+  e as duas formas de onda restauradas. Foram exercitados a seleção da pasta,
+  o arraste de Ogg, a reprodução e a abertura de TAKES / MASTER. A janela
+  estreita e as ferramentas internas de masterização não foram verificadas
+  nesta etapa.
+- Prévia Linux atualizada em
+  `.local-build/distribution-qa.IWpMQ7/packages-arcade/`, com SHA256SUMS.
+  O binário VST3 instalado coincide com o Release e foi conferido no Ardour.
+  Reabrir a sessão de teste com o VST3 extraído do pacote e salvar outra vez
+  preservou o álbum e os dois WAVs incorporados. O LV2 extraído também foi
+  instanciado e salvo pelo Ardour.
+  Os pacotes locais ainda dependem de glibc 2.38.
+- `.github/workflows/package-linux-plugins.yml` prepara uma execução manual
+  em Ubuntu 22.04 com JUCE 9.0.3 fixado pelo commit. Empacota VST3 e LV2,
+  verifica os módulos extraídos e anexa as fontes exatas dos dois projetos.
+  O limite glibc 2.35 recusou corretamente o build local, sem deixar pacote
+  parcial. Sintaxe YAML e shell verificadas. O workflow ainda não foi
+  executado numa máquina Ubuntu 22.04. A previsão é uma execução por
+  candidato de release, num único runner Linux com limite de 45 minutos.
+- O build local separado `.local-build/plugin-build-juce9/` usou o
+  checkout JUCE 9.0.3 fixado para o release. VST3 e LV2 compilaram em série.
+  Os sete formatos/variações das amostras sintéticas passaram no importador,
+  na prévia e na restauração de A/B pelo motor offline. O Ardour 8.4
+  instanciou os plugins dos dois pacotes em `packages-juce9/` e o VST3 restaurou e
+  salvou outra vez o álbum e os dois WAVs da sessão criada com JUCE 8,
+  sem diferenças nesses dados. A interface aberta para o autor é o VST3
+  testado graficamente de `packages-arcade/`, com o conteúdo sintético.
+- Retomada: conferir a apresentação em janela estreita, executar a prévia
+  em Ubuntu 22.04 quando o workflow manual estiver na branch padrão e
+  confirmar a abertura do pacote em host de áudio nessa base. Atualizar os
+  links do site quando os arquivos e as fontes correspondentes estiverem
+  disponíveis no release.

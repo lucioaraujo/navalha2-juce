@@ -1,0 +1,86 @@
+name: Package Linux plug-in previews
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: linux-plug-in-preview-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  package:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
+    steps:
+      - name: Check out Navalha 2
+        uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - name: Check out JUCE 9.0.3
+        uses: actions/checkout@v5
+        with:
+          repository: juce-framework/JUCE
+          ref: be29c81492b6151c8ea8d14c840e1311963b3a83
+          path: JUCE
+          persist-credentials: false
+
+      - name: Install Linux build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes \
+            cmake g++ ninja-build pkg-config binutils libasound2-dev \
+            libfontconfig1-dev libfreetype6-dev libgl1-mesa-dev libx11-dev \
+            libxcomposite-dev libxcursor-dev libxext-dev libxinerama-dev \
+            libxrandr-dev libxrender-dev libxi-dev
+
+      - name: Build VST3 and LV2
+        run: |
+          cmake -S . -B build -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DNAVALHA_JUCE_PATH="$GITHUB_WORKSPACE/JUCE" \
+            -DNAVALHA_BUILD_TESTS=OFF -DNAVALHA_BUILD_TOOLS=OFF \
+            -DNAVALHA_ENABLE_WEBVIEW=OFF
+          cmake --build build --parallel 2 --target Navalha2Plugin_VST3 Navalha2Plugin_LV2
+
+      - name: Package against the glibc 2.35 ceiling
+        run: bash packaging/linux/empacotar-plugins.sh build dist 2.35
+
+      - name: Verify the extracted modules
+        run: |
+          (cd dist && sha256sum --check SHA256SUMS)
+          mkdir unpacked
+          for archive in dist/*.tar.gz; do tar -xzf "$archive" -C unpacked; done
+          vst3=(unpacked/*-vst3/"Navalha 2.vst3"/Contents/x86_64-linux/*.so)
+          lv2=(unpacked/*-lv2/"Navalha 2.lv2"/*.so)
+          test "${#vst3[@]}" = 1 && test -f "${vst3[0]}"
+          test "${#lv2[@]}" = 1 && test -f "${lv2[0]}"
+          nm -D --defined-only "${vst3[0]}" | awk '$3 == "GetPluginFactory" { found=1 } END { exit !found }'
+          nm -D --defined-only "${lv2[0]}" | awk '$3 == "lv2_descriptor" { found=1 } END { exit !found }'
+          for module in "${vst3[0]}" "${lv2[0]}"; do
+            dependencies=$(ldd "$module")
+            printf '%s\n' "$dependencies"
+            if [[ "$dependencies" == *'not found'* ]]; then exit 1; fi
+          done
+
+      - name: Include the corresponding sources
+        run: |
+          git archive --format=tar.gz --prefix=navalha2/ HEAD > dist/navalha2-source.tar.gz
+          git -C JUCE archive --format=tar.gz --prefix=JUCE-9.0.3/ HEAD > dist/juce-9.0.3-source.tar.gz
+          {
+            printf 'Navalha 2 commit %s\n' "$(git rev-parse HEAD)"
+            printf 'JUCE commit %s\n' "$(git -C JUCE rev-parse HEAD)"
+            g++ --version
+            ldd --version
+          } > dist/build-info.txt
+          (cd dist && sha256sum -- *source.tar.gz build-info.txt >> SHA256SUMS && sha256sum --check SHA256SUMS)
+
+      - name: Upload preview archives and sources
+        uses: actions/upload-artifact@v5
+        with:
+          name: navalha2-linux-x86_64-plugin-preview
+          path: dist/
+          if-no-files-found: error

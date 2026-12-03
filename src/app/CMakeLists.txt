@@ -17,8 +17,12 @@ juce_add_binary_data(Navalha2ArcadeAssets
         "${CMAKE_SOURCE_DIR}/assets/brand/navalha2-header-arcade.svg"
         "${CMAKE_SOURCE_DIR}/assets/brand/navalha2-app-icon-128.png"
 )
+set_target_properties(Navalha2ArcadeAssets PROPERTIES POSITION_INDEPENDENT_CODE ON)
 
-target_sources(Navalha2Juce PRIVATE Main.cpp MaestrucLink.h PonteDeSom.h)
+set(navalha_app_sources Main.cpp AudioSourceImport.cpp MaestrucLink.h PonteDeSom.h)
+set(navalha_audio_codecs JUCE_USE_FLAC=1 JUCE_USE_OGGVORBIS=1 JUCE_USE_MP3AUDIOFORMAT=1)
+
+target_sources(Navalha2Juce PRIVATE ${navalha_app_sources})
 target_compile_features(Navalha2Juce PRIVATE cxx_std_20)
 
 target_link_libraries(Navalha2Juce PRIVATE
@@ -40,11 +44,60 @@ if (NAVALHA_ENABLE_WEBVIEW)
 endif()
 
 target_compile_definitions(Navalha2Juce PRIVATE
+    ${navalha_audio_codecs}
+    NAVALHA_PLUGIN_BUILD=0
     JUCE_APPLICATION_NAME_STRING="$<TARGET_PROPERTY:Navalha2Juce,JUCE_PRODUCT_NAME>"
     JUCE_APPLICATION_VERSION_STRING="${PROJECT_VERSION}"
     JUCE_WEB_BROWSER=$<BOOL:${NAVALHA_ENABLE_WEBVIEW}>
     JUCE_USE_CURL=0
 )
+
+set(NAVALHA_PLUGIN_FORMATS VST3)
+if (CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    list(APPEND NAVALHA_PLUGIN_FORMATS LV2)
+elseif (APPLE)
+    list(APPEND NAVALHA_PLUGIN_FORMATS AU)
+endif()
+
+juce_add_plugin(Navalha2Plugin
+    PRODUCT_NAME "Navalha 2"
+    COMPANY_NAME "Navalha 2"
+    BUNDLE_ID "org.navalha.arcade.plugin"
+    PLUGIN_MANUFACTURER_CODE Nv2a
+    PLUGIN_CODE Nvl2
+    FORMATS ${NAVALHA_PLUGIN_FORMATS}
+    IS_SYNTH TRUE
+    NEEDS_MIDI_INPUT FALSE
+    NEEDS_MIDI_OUTPUT FALSE
+    IS_MIDI_EFFECT FALSE
+    EDITOR_WANTS_KEYBOARD_FOCUS TRUE
+    COPY_PLUGIN_AFTER_BUILD FALSE
+    VST3_CATEGORIES Instrument Synth
+    LV2URI "https://navalha.audio/plugins/navalha2"
+)
+
+target_sources(Navalha2Plugin PRIVATE ${navalha_app_sources})
+target_compile_features(Navalha2Plugin PRIVATE cxx_std_20)
+target_link_libraries(Navalha2Plugin PRIVATE
+    navalha_core
+    Navalha2ArcadeAssets
+    juce::juce_audio_utils
+    juce::juce_osc
+    juce::juce_recommended_config_flags
+    juce::juce_recommended_warning_flags
+)
+target_compile_definitions(Navalha2Plugin PRIVATE
+    ${navalha_audio_codecs}
+    NAVALHA_PLUGIN_BUILD=1
+    JUCE_APPLICATION_NAME_STRING="$<TARGET_PROPERTY:Navalha2Plugin,JUCE_PRODUCT_NAME>"
+    JUCE_APPLICATION_VERSION_STRING="${PROJECT_VERSION}"
+    JUCE_WEB_BROWSER=0
+    JUCE_USE_CURL=0
+)
+if (TARGET Navalha2Plugin_VST3)
+    target_compile_definitions(Navalha2Plugin_VST3 PRIVATE
+        JUCE_VST3_CAN_REPLACE_VST2=0)
+endif()
 
 if (UNIX AND NOT APPLE)
     configure_file(

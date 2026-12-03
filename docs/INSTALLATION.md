@@ -1,13 +1,14 @@
 # Navalha 2 — installation / instalação
 
-Packages for every system are on the
-[releases page](https://github.com/lucioaraujo/navalha2-juce/releases) (the
-newest one is at the top). Os pacotes de cada sistema estão na
-[página de releases](https://github.com/lucioaraujo/navalha2-juce/releases),
-com a mais nova no topo.
+Published desktop installers are on the
+[releases page](https://github.com/lucioaraujo/navalha2-juce/releases).
+Os instaladores publicados do aplicativo desktop estão na
+[página de releases](https://github.com/lucioaraujo/navalha2-juce/releases).
 
 - [English — Installing, step by step](#installing-step-by-step)
 - [Português — Instalar, passo a passo](#instalar-passo-a-passo)
+- [English — Linux plugin preview](#linux-plugin-preview)
+- [Português — Prévia dos plugins no Linux](#prévia-dos-plugins-no-linux)
 - Detailed Debian package guides / guias detalhados do pacote Debian:
   [Português](INSTALACAO_DEB_INTERNA.md) · [English](INSTALLATION_DEB_INTERNAL_EN.md) ·
   [Français](INSTALLATION_DEB_INTERNE_FR.md) · [Español](INSTALACION_DEB_INTERNA_ES.md)
@@ -119,6 +120,34 @@ These are **reference values** from the project's requirement guides
 (linked above). They were **not measured** on a reference machine, unlike
 Rasgo Modular and Antitotem.
 
+### Linux plugin preview
+
+The preview for this branch packages VST3 and LV2 separately for Linux
+x86-64. The locally built archives require **glibc 2.38 or newer**. For a build
+from another machine, read the minimum glibc version in its `README.txt`.
+
+1. Close the host and unpack the preview archive. Copy the complete
+   `Navalha 2.vst3` bundle to `~/.vst3/`, or the complete `Navalha 2.lv2`
+   bundle to `~/.lv2/`. If you keep a previous copy, store it outside folders
+   scanned by the host.
+2. Open Ardour, rescan plugins if needed, and insert **Navalha 2** in the
+   track's processor list. Double-click the processor block to open the
+   editor.
+3. Use **CHOOSE FOLDER** in the Audio Library. Select a file and use
+   **LOAD A** or **LOAD B**, or drag it to the matching waveform. The preview
+   reads WAV, AIFF, FLAC, Ogg Vorbis and MP3. Choose a pattern that uses the
+   loaded source, then press **PLAY** in Navalha.
+4. If the track and master meters show signal but you hear nothing, open
+   Ardour's **Audio Connection Manager**. In the **Busses** sources and
+   **Hardware** destinations, connect Master L/R to the intended stereo
+   outputs. The **HOST AUDIO** indicator shows that Ardour has prepared the
+   plugin for processing. The master routing remains in Ardour.
+5. Save the **Ardour session** to store the plugin state and both embedded
+   audio sources. Reopen the session to check that the waveforms return.
+
+The [distribution plan](PLANO_DISTRIBUICAO_PLUGIN_WEB.md) records the local
+validation and the release compatibility still to be checked.
+
 ---
 
 ## Instalar, passo a passo
@@ -229,3 +258,32 @@ Estes são **valores de referência**, tirados dos guias de requisitos do
 projeto (links acima). Eles **não foram medidos** numa máquina de
 referência, ao contrário do que foi feito com o Rasgo Modular e com o
 Antitotem.
+
+### Prévia dos plugins no Linux
+
+A prévia desta branch oferece pacotes separados de VST3 e LV2 para Linux
+x86-64. Os arquivos compilados nesta máquina exigem **glibc 2.38 ou mais
+recente**. Em um pacote de outra máquina, consulte a versão mínima no
+`README.txt` que acompanha o arquivo.
+
+1. Feche o host e extraia a prévia. Copie a pasta inteira
+   `Navalha 2.vst3` para `~/.vst3/` ou `Navalha 2.lv2` para `~/.lv2/`.
+   Se guardar uma cópia anterior, coloque-a fora das pastas que o host
+   examina.
+2. Abra o Ardour, faça uma nova varredura se necessário e insira **Navalha 2**
+   na lista de processadores da faixa. Dê dois cliques no bloco do plugin
+   para abrir o editor.
+3. Use **ESCOLHER PASTA** na biblioteca. Selecione um arquivo e use
+   **CARREGAR A** ou **CARREGAR B**, ou arraste-o para a forma de onda
+   correspondente. A prévia lê WAV, AIFF, FLAC, Ogg Vorbis e MP3. Escolha
+   um padrão que use a fonte carregada e aperte **PLAY** no próprio Navalha.
+4. Se os medidores da faixa e do master mostram sinal, mas você não ouve,
+   abra o **Audio Connection Manager**. Nas fontes **Busses** e nos
+   destinos **Hardware**, ligue o Master L/R às saídas estéreo que vai usar.
+   **HOST AUDIO** indica que o Ardour preparou o plugin para processar áudio.
+   O roteamento do master é feito no Ardour.
+5. Salve a **sessão do Ardour** para guardar o estado do plugin e os áudios
+   incorporados de A/B. Reabra a sessão e confira as duas formas de onda.
+
+O [plano de distribuição](PLANO_DISTRIBUICAO_PLUGIN_WEB.md) registra os testes
+locais e a compatibilidade que falta confirmar para o release.

@@ -95,6 +95,7 @@ add_library(navalha_core STATIC
 
 target_include_directories(navalha_core PUBLIC src)
 target_compile_features(navalha_core PUBLIC cxx_std_20)
+set_target_properties(navalha_core PROPERTIES POSITION_INDEPENDENT_CODE ON)
 target_link_libraries(navalha_core PUBLIC Threads::Threads)
 target_compile_definitions(
     navalha_core PRIVATE NAVALHA_JUCE_VERSION="${PROJECT_VERSION}")

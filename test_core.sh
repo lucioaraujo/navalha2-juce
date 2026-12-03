@@ -23,6 +23,7 @@ c++ -std=c++20 -Wall -Wextra -Wpedantic -Werror -pthread \
   "$SCRIPT_DIR/src/core/HeritagePitch.cpp" \
   "$SCRIPT_DIR/src/core/Json.cpp" \
   "$SCRIPT_DIR/src/core/LookaheadLimiter.cpp" \
+  "$SCRIPT_DIR/src/core/LegacyFormat.cpp" \
   "$SCRIPT_DIR/src/core/MasteringAnalysis.cpp" \
   "$SCRIPT_DIR/src/core/MasteringAlbum.cpp" \
   "$SCRIPT_DIR/src/core/MasteringAlbumManifest.cpp" \

@@ -1,5 +1,6 @@
 #include <juce_audio_utils/juce_audio_utils.h>
 #include <juce_gui_extra/juce_gui_extra.h>
+#include "AudioSourceImport.h"
 #include "BinaryData.h"
 #include "UiHelp.h"
 #include "MaestrucLink.h"   // regente da família (maestruc.link/1)
@@ -19,7 +20,6 @@
 #include <limits>
 #include <memory>
 #include <optional>
-#include <sstream>
 #include <string>
 #include <vector>
 
@@ -108,13 +108,6 @@ juce::Image navalhaAppIcon()
     return icon;
 }
 
-struct DecodedSourceFile
-{
-    std::unique_ptr<navalha::StereoAudioBuffer> audio;
-    std::vector<std::uint8_t> portableWav;
-    std::string mediaType = "audio/wav";
-};
-
 enum class AudioPreviewOwner
 {
     none,
@@ -122,74 +115,7 @@ enum class AudioPreviewOwner
     master
 };
 
-DecodedSourceFile decodeSourceFile(const juce::File& file)
-{
-    constexpr juce::int64 maximumInputBytes = 512LL * 1024LL * 1024LL;
-    if (!file.existsAsFile() || file.getSize() <= 0
-        || file.getSize() > maximumInputBytes)
-        throw std::length_error("Audio file exceeds the 512 MiB safety limit");
-
-    juce::MemoryBlock bytes;
-    if (!file.loadFileAsData(bytes))
-        throw std::runtime_error("Unable to read audio file");
-
-    DecodedSourceFile result;
-    if (file.hasFileExtension("wav;wave"))
-    {
-        result.audio = navalha::decodeWav({
-            static_cast<const std::uint8_t*>(bytes.getData()),
-            bytes.getSize()});
-        result.portableWav.assign(
-            static_cast<const std::uint8_t*>(bytes.getData()),
-            static_cast<const std::uint8_t*>(bytes.getData()) + bytes.getSize());
-        return result;
-    }
-
-    if (!file.hasFileExtension("aif;aiff"))
-        throw std::invalid_argument("Only WAV and AIFF sources are supported");
-
-    juce::AudioFormatManager formats;
-    formats.registerBasicFormats();
-    auto input = file.createInputStream();
-    if (input == nullptr)
-        throw std::invalid_argument("WAV could not be opened for validation");
-    auto reader = std::unique_ptr<juce::AudioFormatReader>(
-        formats.createReaderFor(std::move(input)));
-    if (reader == nullptr || reader->lengthInSamples <= 0
-        || reader->lengthInSamples
-            > static_cast<juce::int64>(navalha::maxDecodedAudioFrames))
-        throw std::invalid_argument("Unsupported or oversized AIFF file");
-
-    const auto frames = static_cast<std::size_t>(reader->lengthInSamples);
-    juce::AudioBuffer<float> decoded(
-        2, static_cast<int>(reader->lengthInSamples));
-    if (!reader->read(
-            &decoded, 0, static_cast<int>(reader->lengthInSamples), 0, true, true))
-        throw std::runtime_error("Unable to decode AIFF file");
-
-    std::vector<float> left(frames);
-    std::vector<float> right(frames);
-    std::copy_n(decoded.getReadPointer(0), frames, left.begin());
-    const auto rightChannel = reader->numChannels > 1 ? 1 : 0;
-    std::copy_n(decoded.getReadPointer(rightChannel), frames, right.begin());
-    result.audio = std::make_unique<navalha::StereoAudioBuffer>(
-        reader->sampleRate, std::move(left), std::move(right));
-    result.mediaType = "audio/aiff";
-
-    std::ostringstream portable(std::ios::binary);
-    navalha::WavStreamWriter writer(
-        portable,
-        static_cast<std::uint32_t>(std::lround(reader->sampleRate)),
-        navalha::WavSampleFormat::pcm24,
-        {file.getFileNameWithoutExtension().toStdString(), "", "Navalha 2",
-         "", "AIFF source converted non-destructively for portable project"});
-    for (std::size_t frame = 0; frame < result.audio->size(); ++frame)
-        writer.writeFrame(result.audio->interpolated(static_cast<double>(frame)));
-    writer.finalize();
-    const auto encoded = portable.str();
-    result.portableWav.assign(encoded.begin(), encoded.end());
-    return result;
-}
+using navalha::decodeSourceFile;
 
 void publishMasterWav(const juce::File& outputFile,
                       double sampleRate,
@@ -1090,8 +1016,7 @@ public:
     bool isInterestedInDragSource(const SourceDetails& details) override
     {
         const juce::File file(details.description.toString());
-        return file.existsAsFile()
-            && file.hasFileExtension("wav;wave;aif;aiff");
+        return file.existsAsFile() && navalha::hasSourceAudioExtension(file);
     }
 
     void itemDragEnter(const SourceDetails& details) override
@@ -1189,15 +1114,21 @@ public:
     void setRootDirectory(const juce::File& newRoot)
     {
         root = newRoot;
+        filterText.clear();
+        list.deselectAllRows();
         allFiles.clear();
-        juce::Array<juce::File> found;
-        root.findChildFiles(
-            found, juce::File::findFiles, true,
-            "*.wav;*.wave;*.aif;*.aiff");
-        const auto maximumFiles = juce::jmin(512, found.size());
-        allFiles.reserve(static_cast<std::size_t>(maximumFiles));
-        for (int index = 0; index < maximumFiles; ++index)
-            allFiles.push_back(found.getReference(index));
+        totalAudioFiles = 0;
+        for (const auto& entry : juce::RangedDirectoryIterator(
+                 root, true, "*", juce::File::findFiles))
+        {
+            const auto file = entry.getFile();
+            if (navalha::hasSourceAudioExtension(file))
+            {
+                ++totalAudioFiles;
+                if (allFiles.size() < maximumListedFiles)
+                    allFiles.push_back(file);
+            }
+        }
         std::sort(allFiles.begin(), allFiles.end(),
                   [] (const auto& left, const auto& right)
                   {
@@ -1218,12 +1149,19 @@ public:
         return static_cast<int>(files.size());
     }
 
+    [[nodiscard]] bool hasUnlistedFiles() const noexcept
+    {
+        return totalAudioFiles > allFiles.size();
+    }
+
     [[nodiscard]] const juce::File& rootDirectory() const noexcept
     {
         return root;
     }
 
 private:
+    static constexpr std::size_t maximumListedFiles = 512;
+
     void rebuildVisibleFiles()
     {
         files.clear();
@@ -1338,9 +1276,16 @@ private:
         {
             dragStarted = false;
             selected = true;
-            if (onSelect)
-                onSelect();
-            repaint();
+            // Selecting a ListBox row refreshes its row components and can
+            // replace this callback while it is running. Keep an independent
+            // copy alive across that refresh, and only repaint if this row
+            // component still exists afterwards.
+            const juce::Component::SafePointer<RowComponent> safeThis(this);
+            auto selectAction = onSelect;
+            if (selectAction)
+                selectAction();
+            if (safeThis != nullptr)
+                safeThis->repaint();
         }
 
         void mouseDrag(const juce::MouseEvent& event) override
@@ -1362,8 +1307,9 @@ private:
 
         void mouseDoubleClick(const juce::MouseEvent&) override
         {
-            if (onPreview)
-                onPreview();
+            auto previewAction = onPreview;
+            if (previewAction)
+                previewAction();
         }
 
     private:
@@ -1452,6 +1398,7 @@ private:
     juce::String filterText;
     std::vector<juce::File> allFiles;
     std::vector<juce::File> files;
+    std::size_t totalAudioFiles = 0;
     juce::ListBox list;
 };
 
@@ -1845,8 +1792,8 @@ class MainComponent final : public juce::AudioAppComponent,
                             private juce::FocusChangeListener
 {
 public:
-    MainComponent()
-        : engine(session)
+    explicit MainComponent(bool hosted = false)
+        : engine(session), hostedAudio(hosted)
     {
         arcadeLogo = juce::Drawable::createFromImageData(
             BinaryData::navalha2headerarcade_svg,
@@ -2798,7 +2745,10 @@ public:
 
         configureButton(audioConnectionStatus, "AUDIO CONNECTING...", [this]
         {
-            showAudioSetup();
+            if (hostedAudio)
+                showStatus("SELECT THE AUDIO OUTPUT IN YOUR HOST");
+            else
+                showAudioSetup();
         });
         audioConnectionStatus.setColour(
             juce::TextButton::buttonColourId,
@@ -3016,7 +2966,8 @@ public:
         mixerHeaderLabel.setColour(
             juce::Label::backgroundColourId, juce::Colour(Arcade::surfaceHigh));
         setSize(1100, 1366);
-        initialiseAudioDevice();
+        if (!hostedAudio)
+            initialiseAudioDevice();
         initialiseUiPreferences();
         configureLearningMetadata();
 #if JUCE_DEBUG
@@ -3031,6 +2982,10 @@ public:
         startTimerHz(30);
         // Maestruc (15/11/2026): `--abrir ARQUIVO` abre um projeto .navalha
         // ou portátil .zip; `--maestruc` ou NAVALHA_MAESTRUC=1 liga o receptor.
+        if (hostedAudio)
+        {
+            return;
+        }
         const auto args = juce::JUCEApplicationBase::getCommandLineParameterArray();
         if (const int i = args.indexOf("--abrir"); i >= 0 && i + 1 < args.size())
         {
@@ -3218,7 +3173,8 @@ public:
         recorder.stop();
         stopAudioPreview(false);
         engine.suspendOutput();
-        shutdownAudio();
+        if (!hostedAudio)
+            shutdownAudio();
         // A versão de entrega em curso (ou na fila) termina antes de sair: o
         // destrutor do ThreadPool pode interromper o trabalho e deixar só o
         // .partial (ou sem arquivo). Uns 2 s para 1 min de tomada, até ~20 s
@@ -3234,6 +3190,11 @@ public:
         engine.prepare(sampleRate);
         previewTransport.prepareToPlay(samplesPerBlockExpected, sampleRate);
         engine.resumeOutput();
+        if (hostedAudio)
+        {
+            hostAudioPrepared.store(true, std::memory_order_release);
+            return;
+        }
         // Ponte do Maestruc: reabre na taxa nova pelo fio de mensagens (até
         // lá, o Navalha toca nas próprias caixas).
         maestrucPortao.fecharEsperar();
@@ -3245,39 +3206,95 @@ public:
     void getNextAudioBlock(const juce::AudioSourceChannelInfo& output) override
     {
         output.clearActiveBufferRegion();
+        processAudioBlock(*output.buffer, output.startSample, output.numSamples);
+    }
+
+    void setHostedAudioGate(std::function<void()> suspend,
+                            std::function<void()> resume)
+    {
+        suspendHostedAudio = std::move(suspend);
+        resumeHostedAudio = std::move(resume);
+    }
+
+    void processHostedAudioBlock(juce::AudioBuffer<float>& buffer)
+    {
+        processAudioBlock(buffer, 0, buffer.getNumSamples());
+    }
+
+    std::vector<std::uint8_t> saveHostedProjectState()
+    {
+        recorder.stop();
+        stopAudioAndSynchronize();
+        try
+        {
+            const auto project = captureProjectWithReferences(juce::File {});
+            auto archive = navalha::createPortableProject(
+                project, sourceWavData[0], sourceWavData[1]);
+            resumeAfterAudioMutation();
+            return archive;
+        }
+        catch (...)
+        {
+            resumeAfterAudioMutation();
+            throw;
+        }
+    }
+
+    bool restoreHostedProjectState(const void* data, int size)
+    {
+        if (data == nullptr || size <= 0)
+            return false;
+        auto temporary = juce::File::getSpecialLocation(
+            juce::File::tempDirectory).getNonexistentChildFile(
+                "navalha-plugin-state", ".zip", false);
+        if (!temporary.replaceWithData(data, static_cast<std::size_t>(size)))
+            return false;
+        openProjectFile(temporary);
+        const auto opened = status.getText().startsWith("PROJECT OPENED");
+        temporary.deleteFile();
+        return opened;
+    }
+
+private:
+    void processAudioBlock(juce::AudioBuffer<float>& buffer,
+                           int startSample,
+                           int sampleCount)
+    {
+        if (buffer.getNumChannels() < 2 || sampleCount <= 0)
+            return;
 
         const float* previewLeft = nullptr;
         const float* previewRight = nullptr;
         if (previewTransport.isPlaying()
-            && output.numSamples <= previewScratch.getNumSamples())
+            && sampleCount <= previewScratch.getNumSamples())
         {
             previewScratch.clear();
             juce::AudioSourceChannelInfo preview(
-                &previewScratch, 0, output.numSamples);
+                &previewScratch, 0, sampleCount);
             previewTransport.getNextAudioBlock(preview);
             previewLeft = previewScratch.getReadPointer(0);
             previewRight = previewScratch.getReadPointer(1);
         }
 
-        if (output.buffer->getNumChannels() >= 2)
-        {
-            engine.processBlock(
-                output.buffer->getWritePointer(0, output.startSample),
-                output.buffer->getWritePointer(1, output.startSample),
-                static_cast<std::size_t>(output.numSamples),
-                previewLeft, previewRight);
-            // Maestruc: a mistura vai pela ponte (gravação e medidores do
-            // motor ficam iguais); enquanto ele lê, o Navalha cala a própria saída.
-            const float* const bridge[2] {
-                output.buffer->getReadPointer(0, output.startSample),
-                output.buffer->getReadPointer(1, output.startSample) };
-            if (maestrucPortao.escrever(bridge, 2, output.numSamples))
-                output.clearActiveBufferRegion();
-        }
+        engine.processBlock(
+            buffer.getWritePointer(0, startSample),
+            buffer.getWritePointer(1, startSample),
+            static_cast<std::size_t>(sampleCount), previewLeft, previewRight);
+        // Maestruc: a mistura vai pela ponte; no plugin essa ponte permanece
+        // inativa e o mesmo bloco segue para a saída do host.
+        const float* const bridge[2] {
+            buffer.getReadPointer(0, startSample),
+            buffer.getReadPointer(1, startSample) };
+        if (maestrucPortao.escrever(bridge, 2, sampleCount))
+            buffer.clear(0, startSample, sampleCount),
+            buffer.clear(1, startSample, sampleCount);
     }
+
+public:
 
     void releaseResources() override
     {
+        hostAudioPrepared.store(false, std::memory_order_release);
         engine.suspendOutput();
         previewTransport.releaseResources();
         engine.stop();
@@ -3528,10 +3545,15 @@ public:
         libraryPath.setBounds(libraryFolderRow.reduced(4, 2));
         librarySearch.setBounds(libraryRail.removeFromTop(28).reduced(0, 2));
         libraryHint.setBounds(libraryRail.removeFromTop(18).reduced(4, 0));
-        auto logPanel = libraryRail.removeFromBottom(
+        const auto logHeight =
             learningMode
                 ? (dualMonitorLayout ? 164 : 190)
-                : (dualMonitorLayout ? 120 : 170));
+                : (dualMonitorLayout ? 120 : 170);
+        auto logPanel = libraryRail.removeFromBottom(
+            hostedAudio && !learningMode
+                ? std::clamp(libraryRail.getHeight() - 106 - 3 * 54 - 8,
+                             52, logHeight)
+                : logHeight);
         auto logHeader = logPanel.removeFromTop(26);
         logLabel.setBounds(logHeader.removeFromLeft(
             juce::jmax(80, logHeader.getWidth() - 116)));
@@ -4151,7 +4173,7 @@ public:
         uiLanguage = language;
         refreshLocalizedInterface();
         updateLibrarySearchPlaceholder();
-        if (auto* settings = applicationProperties.getUserSettings())
+        if (auto* settings = userSettings())
         {
             settings->setValue(
                 "uiLanguage", navalha::ui::languageCode(uiLanguage));
@@ -4177,7 +4199,7 @@ public:
         if (!enabled)
             activeLearnKey.clear();
         showDefaultLearnText();
-        if (auto* settings = applicationProperties.getUserSettings())
+        if (auto* settings = userSettings())
         {
             settings->setValue("learnMode", enabled);
             static_cast<void>(settings->saveIfNeeded());
@@ -4232,14 +4254,14 @@ public:
 
     [[nodiscard]] bool prefersDualMonitor()
     {
-        if (auto* settings = applicationProperties.getUserSettings())
+        if (auto* settings = userSettings())
             return settings->getBoolValue("dualMonitorEnabled", true);
         return true;
     }
 
     void setPrefersDualMonitor(bool enabled)
     {
-        if (auto* settings = applicationProperties.getUserSettings())
+        if (auto* settings = userSettings())
         {
             settings->setValue("dualMonitorEnabled", enabled);
             static_cast<void>(settings->saveIfNeeded());
@@ -4647,9 +4669,14 @@ public:
     }
 
 private:
+    juce::PropertiesFile* userSettings()
+    {
+        return hostedAudio ? nullptr : applicationProperties.getUserSettings();
+    }
+
     void initialiseUiPreferences()
     {
-        if (auto* settings = applicationProperties.getUserSettings())
+        if (auto* settings = userSettings())
         {
             uiLanguage = navalha::ui::languageFromCode(
                 settings->getValue("uiLanguage", "en"));
@@ -5178,10 +5205,11 @@ private:
 
     void refreshLibraryHint()
     {
-        libraryHint.setText(
-            juce::String(audioLibrary.fileCount())
-                + " FILES | DRAG WAV/AIFF TO SOURCE A/B",
-            juce::dontSendNotification);
+        auto hint = juce::String(audioLibrary.fileCount()) + " FILES";
+        if (audioLibrary.hasUnlistedFiles())
+            hint += " | FIRST 512 SHOWN; SEARCH IS LIMITED";
+        hint += " | DRAG AUDIO TO SOURCE A/B";
+        libraryHint.setText(hint, juce::dontSendNotification);
     }
 
     bool startAudioPreview(
@@ -5191,7 +5219,7 @@ private:
         AudioPreviewOwner owner = AudioPreviewOwner::library)
     {
         stopAudioPreview(false);
-        auto* reader = previewFormatManager.createReaderFor(file);
+        auto reader = navalha::openSourceAudioReader(previewFormatManager, file);
         if (reader == nullptr)
         {
             showStatus("PREVIEW FAILED | " + file.getFileName());
@@ -5199,7 +5227,7 @@ private:
         }
         const auto sourceRate = reader->sampleRate;
         previewReader = std::make_unique<juce::AudioFormatReaderSource>(
-            reader, true);
+            reader.release(), true);
         previewTransport.setSource(
             previewReader.get(), 0, nullptr, sourceRate);
         previewTransport.setGain(std::clamp(gain, 0.0F, 1.0F));
@@ -5237,7 +5265,7 @@ private:
         applicationProperties.setStorageParameters(options);
 
         std::unique_ptr<juce::XmlElement> savedState;
-        if (auto* settings = applicationProperties.getUserSettings())
+        if (auto* settings = userSettings())
         {
             savedState = juce::parseXML(settings->getValue("audioDeviceState"));
             const auto savedTrim = juce::jlimit(
@@ -5298,7 +5326,7 @@ private:
 
     void saveTakeCatalog()
     {
-        auto* settings = applicationProperties.getUserSettings();
+        auto* settings = userSettings();
         if (settings == nullptr)
             return;
         try
@@ -5317,7 +5345,7 @@ private:
 
     void saveRecordingPreset()
     {
-        auto* settings = applicationProperties.getUserSettings();
+        auto* settings = userSettings();
         if (settings == nullptr)
             return;
         settings->setValue("recordingMetadataPresetInitialized", true);
@@ -5336,7 +5364,7 @@ private:
 
     void saveRecordingDirectory()
     {
-        auto* settings = applicationProperties.getUserSettings();
+        auto* settings = userSettings();
         if (settings == nullptr || !recordingDirectory.isDirectory())
             return;
         settings->setValue(
@@ -5347,8 +5375,13 @@ private:
     void persistAlbumProject(navalha::AlbumProject candidate)
     {
         navalha::normalizeAlbumProject(candidate);
+        if (hostedAudio)
+        {
+            albumProjectDraft = std::move(candidate);
+            return;
+        }
         const auto encoded = navalha::encodeAlbumProject(candidate);
-        auto* settings = applicationProperties.getUserSettings();
+        auto* settings = userSettings();
         if (settings == nullptr)
             throw std::runtime_error("Application settings are unavailable");
         settings->setValue("albumProjectV1", utf8(encoded));
@@ -5360,7 +5393,7 @@ private:
     void saveAudioSettings()
     {
         auto state = deviceManager.createStateXml();
-        auto* settings = applicationProperties.getUserSettings();
+        auto* settings = userSettings();
         if (settings != nullptr)
         {
             if (state != nullptr)
@@ -5488,6 +5521,18 @@ private:
 
     void refreshAudioConnectionStatus()
     {
+        if (hostedAudio)
+        {
+            displayedHostAudioPrepared =
+                hostAudioPrepared.load(std::memory_order_acquire);
+            audioConnectionStatus.setButtonText(
+                displayedHostAudioPrepared ? "HOST AUDIO" : "WAITING FOR HOST");
+            audioConnectionStatus.setColour(
+                juce::TextButton::textColourOffId,
+                juce::Colour(displayedHostAudioPrepared ? Arcade::yellowHigh : Arcade::muted));
+            audioConnectionStatus.setTooltip("The host manages the audio device and routing");
+            return;
+        }
         if (auto* device = deviceManager.getCurrentAudioDevice())
         {
             audioConnectionStatus.setButtonText("AUDIO CONNECTED");
@@ -5536,6 +5581,9 @@ private:
 
     void timerCallback() override
     {
+        if (hostedAudio && displayedHostAudioPrepared
+                != hostAudioPrepared.load(std::memory_order_acquire))
+            refreshAudioConnectionStatus();
         const auto peak = engine.consumeOutputPeak();
         const auto safety = engine.consumeOutputSafetyTelemetry();
         meterLeft = std::max(
@@ -6284,8 +6332,30 @@ private:
     void stopAudioAndSynchronize()
     {
         engine.suspendOutput();
-        shutdownAudio();
+        if (hostedAudio)
+        {
+            if (suspendHostedAudio)
+                suspendHostedAudio();
+        }
+        else
+        {
+            shutdownAudio();
+        }
         engine.synchronizePendingCommands();
+    }
+
+    void resumeAfterAudioMutation()
+    {
+        if (hostedAudio)
+        {
+            engine.resumeOutput();
+            if (resumeHostedAudio)
+                resumeHostedAudio();
+        }
+        else
+        {
+            setAudioChannels(0, 2);
+        }
     }
 
     void syncControlsFromSession()
@@ -7250,8 +7320,11 @@ private:
                 const auto directory = chooser.getResult();
                 if (directory.isDirectory())
                 {
+                    selectedLibraryFile = juce::File {};
+                    selectedInfo.setText("NO FILE SELECTED", juce::dontSendNotification);
+                    selectedInfo.setTooltip({});
                     audioLibrary.setRootDirectory(directory);
-                    librarySearch.clear();
+                    librarySearch.setText({}, false);
                     libraryPath.setText(
                         directory.getFileName().isEmpty()
                             ? directory.getFullPathName()
@@ -7260,7 +7333,9 @@ private:
                     libraryPath.setTooltip(directory.getFullPathName());
                     refreshLibraryHint();
                     showStatus(
-                        "OPEN FILES | " + directory.getFullPathName());
+                        audioLibrary.fileCount() > 0
+                            ? "OPEN FILES | " + directory.getFullPathName()
+                            : juce::String("NO WAV, AIFF, FLAC, OGG VORBIS OR MP3 FOUND"));
                 }
                 fileChooser.reset();
             });
@@ -7270,7 +7345,7 @@ private:
     {
         fileChooser = std::make_unique<juce::FileChooser>(
             sourceIndex == 0 ? "Load SOURCE A" : "Load SOURCE B",
-            juce::File {}, "*.wav;*.wave;*.aif;*.aiff", false, false, this);
+            juce::File {}, navalha::sourceAudioWildcard(), false, false, this);
         fileChooser->launchAsync(
             juce::FileBrowserComponent::openMode
                 | juce::FileBrowserComponent::canSelectFiles,
@@ -7285,6 +7360,7 @@ private:
 
     void loadSource(std::size_t sourceIndex, const juce::File& file)
     {
+        auto audioSuspended = false;
         try
         {
             auto decoded = decodeSourceFile(file);
@@ -7293,6 +7369,7 @@ private:
 
             recorder.stop();
             stopAudioAndSynchronize();
+            audioSuspended = true;
             engine.setSourceBuffer(sourceIndex, nullptr);
             sourceBuffers[sourceIndex] = std::move(decoded.audio);
             sourceWavData[sourceIndex] = std::move(decoded.portableWav);
@@ -7320,13 +7397,22 @@ private:
                 static_cast<double>(sourceBuffers[sourceIndex]->size())
                     / sourceBuffers[sourceIndex]->sampleRate());
             refreshSliceEditor();
-            setAudioChannels(0, 2);
+            resumeAfterAudioMutation();
+            audioSuspended = false;
             showStatus((sourceIndex == 0 ? "SOURCE A | " : "SOURCE B | ")
                        + file.getFileName());
         }
         catch (const std::exception& exception)
         {
+            if (audioSuspended)
+                resumeAfterAudioMutation();
             showStatus("INVALID AUDIO | " + juce::String(exception.what()));
+        }
+        catch (...)
+        {
+            if (audioSuspended)
+                resumeAfterAudioMutation();
+            showStatus("INVALID AUDIO | UNEXPECTED LOAD FAILURE");
         }
     }
 
@@ -7441,13 +7527,13 @@ private:
                         const auto json = navalha::encodeProjectJson(
                             captureProjectWithReferences(file));
                         const auto saved = file.replaceWithText(json);
-                        setAudioChannels(0, 2);
+                        resumeAfterAudioMutation();
                         showStatus(saved ? "PROJECT SAVED | " + file.getFileName()
                                          : "PROJECT SAVE FAILED");
                     }
                     catch (const std::exception& exception)
                     {
-                        setAudioChannels(0, 2);
+                        resumeAfterAudioMutation();
                         showStatus("PROJECT SAVE FAILED | "
                                    + juce::String(exception.what()));
                     }
@@ -7480,13 +7566,13 @@ private:
                             sourceWavData[1]);
                         const auto saved = file.replaceWithData(
                             archive.data(), archive.size());
-                        setAudioChannels(0, 2);
+                        resumeAfterAudioMutation();
                         showStatus(saved ? "PORTABLE SAVED | " + file.getFileName()
                                          : "PORTABLE SAVE FAILED");
                     }
                     catch (const std::exception& exception)
                     {
-                        setAudioChannels(0, 2);
+                        resumeAfterAudioMutation();
                         showStatus("PORTABLE SAVE FAILED | "
                                    + juce::String(exception.what()));
                     }
@@ -7638,7 +7724,7 @@ private:
             uiPatterns = session.patterns;
         }
         syncControlsFromSession();
-        setAudioChannels(0, 2);
+        resumeAfterAudioMutation();
 
         juce::String statusText = navalha::ui::text(
             {"LEGACY IMPORTED", "LEGADO IMPORTADO", "HISTORIQUE IMPORTÉ", "LEGADO IMPORTADO"},
@@ -7688,7 +7774,7 @@ private:
                     const auto saved = file.replaceWithText(juce::String::fromUTF8(
                         navalha::encodeLegacyNvl(
                             legacySampleName(), patternName, uiSliceBanks[0]).c_str()));
-                    setAudioChannels(0, 2);
+                    resumeAfterAudioMutation();
                     showStatus(saved
                         ? navalha::ui::text(
                               {"LEGACY .NVL EXPORTED | ", "LEGADO .NVL EXPORTADO | ",
@@ -7723,7 +7809,7 @@ private:
                     stopAudioAndSynchronize();
                     const auto saved = file.replaceWithText(juce::String::fromUTF8(
                         navalha::encodeLegacyPatterns(uiPatterns).c_str()));
-                    setAudioChannels(0, 2);
+                    resumeAfterAudioMutation();
                     showStatus(saved
                         ? navalha::ui::text(
                               {"LEGACY .PTN EXPORTED | ", "LEGADO .PTN EXPORTADO | ",
@@ -7759,6 +7845,8 @@ private:
                     static_cast<const std::uint8_t*>(bytes.getData()), bytes.getSize()});
                 openedProject = loaded.project;
                 navalha::restoreProjectState(loaded.project, session);
+                engine.setSourceBuffer(0, nullptr);
+                engine.setSourceBuffer(1, nullptr);
                 sourceBuffers[0] = std::move(loaded.sourceA);
                 sourceBuffers[1] = std::move(loaded.sourceB);
                 sourceWavData[0] = std::move(loaded.sourceAWav);
@@ -7775,13 +7863,13 @@ private:
                 missingSources = loadLightweightProjectSources(
                     file, openedProject);
             }
+            for (std::size_t source = 0; source < sourceBuffers.size(); ++source)
+                engine.setSourceBuffer(source, sourceBuffers[source].get());
             uiMotifSlots = openedProject.motifSlots;
             selectedMotifSlot = openedProject.selectedMotifSlot;
             if (openedProject.hasAlbumProject)
                 persistAlbumProject(openedProject.albumProject);
 
-            for (std::size_t source = 0; source < sourceBuffers.size(); ++source)
-                engine.setSourceBuffer(source, sourceBuffers[source].get());
             for (std::size_t source = 0;
                  source < sourceBuffers.size(); ++source)
             {
@@ -7799,7 +7887,7 @@ private:
                             / sourceBuffers[source]->sampleRate());
             }
             syncControlsFromSession();
-            setAudioChannels(0, 2);
+            resumeAfterAudioMutation();
             showStatus(
                 "PROJECT OPENED | " + file.getFileName()
                 + (missingSources == 0
@@ -7808,7 +7896,7 @@ private:
         }
         catch (const std::exception& exception)
         {
-            setAudioChannels(0, 2);
+            resumeAfterAudioMutation();
             showStatus("INVALID PROJECT | " + juce::String(exception.what()));
         }
     }
@@ -8036,6 +8124,11 @@ private:
 
     navalha::SessionModel session;
     navalha::AudioEngine engine;
+    const bool hostedAudio;
+    std::atomic<bool> hostAudioPrepared {false};
+    bool displayedHostAudioPrepared = false;
+    std::function<void()> suspendHostedAudio;
+    std::function<void()> resumeHostedAudio;
     navalha::RecordingWriterService recorder {engine};
     // a versão de entrega da última tomada (16/11/2026); o destrutor espera
     juce::ThreadPool streamingPool {juce::ThreadPoolOptions {}
@@ -10454,7 +10547,7 @@ private:
             return;
         chooser = std::make_unique<juce::FileChooser>(
             "Load TRACK MASTER source", juce::File {},
-            "*.wav;*.wave;*.aif;*.aiff", false, false, this);
+            navalha::sourceAudioWildcard(), false, false, this);
         chooser->launchAsync(
             juce::FileBrowserComponent::openMode
                 | juce::FileBrowserComponent::canSelectFiles,
@@ -11336,8 +11429,10 @@ class NavigationContainer final : public juce::Component,
 {
 public:
     NavigationContainer(std::function<void(MainComponent&, bool)> showPerform,
-                        std::function<void(MainComponent&)> showProduction)
-        : openPerform(std::move(showPerform)),
+                        std::function<void(MainComponent&)> showProduction,
+                        MainComponent* hostedContent = nullptr)
+        : embedded(hostedContent != nullptr),
+          openPerform(std::move(showPerform)),
           openProduction(std::move(showProduction))
     {
         setLookAndFeel(&arcadeLookAndFeel);
@@ -11349,11 +11444,11 @@ public:
         viewport.getVerticalScrollBar().setColour(
             juce::ScrollBar::thumbColourId,
             juce::Colour(Arcade::steel).withAlpha(0.72F));
-        mainContent = new MainComponent();
+        mainContent = embedded ? hostedContent : new MainComponent();
         dualMonitorAvailable = hasDualMonitorSpace();
-        dualMonitorRequested = dualMonitorAvailable
+        dualMonitorRequested = !embedded && dualMonitorAvailable
             && mainContent->prefersDualMonitor();
-        viewport.setViewedComponent(mainContent, true);
+        viewport.setViewedComponent(mainContent, !embedded);
         viewport.onVisibleAreaChanged = [this] (juce::Rectangle<int> visible)
         {
             if (mainContent != nullptr)
@@ -11476,6 +11571,7 @@ public:
         juce::MessageManager::callAsync([safeThis]
         {
             if (safeThis != nullptr
+                && !safeThis->embedded
                 && safeThis->mainContent != nullptr
                 && safeThis->openPerform)
             {
@@ -11490,6 +11586,8 @@ public:
     {
         viewport.onVisibleAreaChanged = {};
         juce::Desktop::getInstance().removeGlobalMouseListener(this);
+        if (embedded)
+            viewport.setViewedComponent(nullptr, false);
         setLookAndFeel(nullptr);
     }
 
@@ -11511,15 +11609,15 @@ public:
         viewport.setBounds(area);
         const auto visibleWidth = viewport.getMaximumVisibleWidth();
         const auto visibleHeight = viewport.getMaximumVisibleHeight();
-        const auto dualFits = dualMonitorRequested
-            && visibleWidth >= 1400 && visibleHeight >= 850;
-        const auto buttonCount = dualFits ? 5 : 6;
+        const auto wideLayout = (dualMonitorRequested || embedded)
+            && visibleWidth >= (embedded ? 1740 : 1400) && visibleHeight >= 850;
+        const auto buttonCount = wideLayout ? 5 : 6;
         const auto buttonWidth = navigation.getWidth() / buttonCount;
         edit.setBounds(navigation.removeFromLeft(buttonWidth).reduced(2, 0));
         compose.setBounds(navigation.removeFromLeft(buttonWidth).reduced(2, 0));
         play.setBounds(navigation.removeFromLeft(buttonWidth).reduced(2, 0));
-        mix.setVisible(!dualFits);
-        if (dualFits)
+        mix.setVisible(!wideLayout);
+        if (wideLayout)
             mix.setBounds({});
         else
             mix.setBounds(navigation.removeFromLeft(buttonWidth).reduced(2, 0));
@@ -11536,13 +11634,13 @@ public:
         appInfoButton.setBounds(
             utility.reduced(2, 0));
         mainContent->setTransform(juce::AffineTransform());
-        mainContent->setDualMonitorLayout(dualFits);
-        viewport.setScrollBarsShown(!dualFits, false);
+        mainContent->setDualMonitorLayout(wideLayout);
+        viewport.setScrollBarsShown(!wideLayout, embedded && !wideLayout);
         if (auto* content = viewport.getViewedComponent())
             content->setSize(
                 juce::jmax(
                     1480, visibleWidth),
-                dualFits ? visibleHeight : 1366);
+                wideLayout ? visibleHeight : 1366);
         mainContent->setVisibleViewportArea(viewport.getViewArea());
     }
 
@@ -11656,6 +11754,7 @@ private:
     ArcadeLookAndFeel arcadeLookAndFeel;
     PagedViewport viewport;
     MainComponent* mainContent = nullptr;
+    const bool embedded;
     std::function<void(MainComponent&, bool)> openPerform;
     std::function<void(MainComponent&)> openProduction;
     juce::Label footer;
@@ -11859,6 +11958,186 @@ private:
 };
 }
 
+#if NAVALHA_PLUGIN_BUILD
+class PluginEditor final : public juce::AudioProcessorEditor
+{
+public:
+    PluginEditor(juce::AudioProcessor& owner, MainComponent& content)
+        : AudioProcessorEditor(owner),
+          navigation(
+              [this] (MainComponent& main, bool visible)
+              {
+                  if (visible && performance == nullptr)
+                      performance = std::make_unique<PerformanceWindow>(main);
+                  if (performance != nullptr)
+                  {
+                      performance->setVisible(visible);
+                      if (visible)
+                          performance->toFront(true);
+                  }
+              },
+              [this] (MainComponent& main)
+              {
+                  if (production == nullptr)
+                      production = std::make_unique<ProductionWindow>(main);
+                  production->setVisible(true);
+                  production->toFront(true);
+              },
+              &content)
+    {
+        addAndMakeVisible(navigation);
+        setResizable(true, true);
+        setResizeLimits(900, 600, 1920, 1600);
+        const auto& displays = juce::Desktop::getInstance().getDisplays().displays;
+        juce::Rectangle<int> widest;
+        for (const auto& display : displays)
+        {
+            const auto area = display.userBounds.toNearestInt();
+            if (area.getWidth() > widest.getWidth())
+                widest = area;
+        }
+        const auto width = widest.isEmpty()
+            ? 1840 : juce::jlimit(900, 1840, widest.getWidth() - 48);
+        const auto height = widest.isEmpty()
+            ? 980 : juce::jlimit(600, 980, widest.getHeight() - 96);
+        setSize(width, height);
+    }
+
+    void resized() override
+    {
+        navigation.setBounds(getLocalBounds());
+    }
+
+private:
+    NavigationContainer navigation;
+    std::unique_ptr<PerformanceWindow> performance;
+    std::unique_ptr<ProductionWindow> production;
+};
+
+class NavalhaPluginProcessor final : public juce::AudioProcessor
+{
+public:
+    NavalhaPluginProcessor()
+        : AudioProcessor(BusesProperties().withOutput(
+              "Output", juce::AudioChannelSet::stereo(), true)),
+          mainContent(true)
+    {
+        mainContent.setHostedAudioGate(
+            [this] { suspendCallbacks(); },
+            [this] { callbacksPaused.store(false, std::memory_order_release); });
+    }
+
+    ~NavalhaPluginProcessor() override
+    {
+        suspendCallbacks();
+        mainContent.setHostedAudioGate({}, {});
+    }
+
+    const juce::String getName() const override { return "Navalha 2"; }
+    bool acceptsMidi() const override { return false; }
+    bool producesMidi() const override { return false; }
+    bool isMidiEffect() const override { return false; }
+    double getTailLengthSeconds() const override { return 0.0; }
+    int getNumPrograms() override { return 1; }
+    int getCurrentProgram() override { return 0; }
+    void setCurrentProgram(int) override {}
+    const juce::String getProgramName(int) override { return {}; }
+    void changeProgramName(int, const juce::String&) override {}
+
+    bool isBusesLayoutSupported(const BusesLayout& layouts) const override
+    {
+        return layouts.getMainOutputChannelSet() == juce::AudioChannelSet::stereo()
+            && layouts.getMainInputChannelSet().isDisabled();
+    }
+
+    void prepareToPlay(double sampleRate, int samplesPerBlock) override
+    {
+        mainContent.prepareToPlay(samplesPerBlock, sampleRate);
+        callbacksPaused.store(false, std::memory_order_release);
+    }
+
+    void releaseResources() override
+    {
+        suspendCallbacks();
+        mainContent.releaseResources();
+    }
+
+    void processBlock(juce::AudioBuffer<float>& buffer,
+                      juce::MidiBuffer&) override
+    {
+        juce::ScopedNoDenormals noDenormals;
+        buffer.clear();
+        if (callbacksPaused.load(std::memory_order_acquire))
+            return;
+
+        activeCallbacks.fetch_add(1, std::memory_order_acq_rel);
+        if (callbacksPaused.load(std::memory_order_acquire))
+        {
+            activeCallbacks.fetch_sub(1, std::memory_order_release);
+            return;
+        }
+        mainContent.processHostedAudioBlock(buffer);
+        activeCallbacks.fetch_sub(1, std::memory_order_release);
+    }
+
+    void processBlock(juce::AudioBuffer<double>& buffer,
+                      juce::MidiBuffer&) override
+    {
+        buffer.clear();
+    }
+
+    bool hasEditor() const override { return true; }
+    juce::AudioProcessorEditor* createEditor() override
+    {
+        return new PluginEditor(*this, mainContent);
+    }
+
+    void getStateInformation(juce::MemoryBlock& destination) override
+    {
+        juce::MessageManagerLock messageLock;
+        if (!messageLock.lockWasGained())
+        {
+            destination.reset();
+            return;
+        }
+        try
+        {
+            const auto state = mainContent.saveHostedProjectState();
+            destination.replaceAll(state.data(), state.size());
+        }
+        catch (...)
+        {
+            destination.reset();
+        }
+    }
+
+    void setStateInformation(const void* data, int size) override
+    {
+        juce::MessageManagerLock messageLock;
+        if (!messageLock.lockWasGained())
+            return;
+        static_cast<void>(mainContent.restoreHostedProjectState(data, size));
+    }
+
+private:
+    void suspendCallbacks()
+    {
+        callbacksPaused.store(true, std::memory_order_release);
+        while (activeCallbacks.load(std::memory_order_acquire) != 0)
+            juce::Thread::sleep(1);
+    }
+
+    MainComponent mainContent;
+    std::atomic<bool> callbacksPaused {true};
+    std::atomic<unsigned int> activeCallbacks {0};
+};
+
+juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter()
+{
+    return new NavalhaPluginProcessor();
+}
+
+#else
 #if JUCE_LINUX
 JUCE_CREATE_APPLICATION_DEFINE(NavalhaApplication)
 
@@ -11878,4 +12157,5 @@ int main(int argumentCount, char* arguments[])
 }
 #else
 START_JUCE_APPLICATION(NavalhaApplication)
+#endif
 #endif
