@@ -387,3 +387,27 @@ respeitando permissões de áudio e arquivos do navegador.
   confirmar a abertura do pacote em host de áudio nessa base. Atualizar os
   links do site quando os arquivos e as fontes correspondentes estiverem
   disponíveis no release.
+
+### Downloads e guias do site — 4 de dezembro de 2026
+
+- A implementação e o primeiro guia de instalação dos plugins subiram para
+  `origin/navalha2-plugin-distribution` no commit `a3d95e6`.
+- A página inicial leva aos downloads desktop na língua escolhida.
+  `docs/site/instalacao.html` e as versões PT, FR e ES agrupam por sistema
+  os seis arquivos publicados no release desktop v0.2.2, conferidos no
+  GitHub. A organização dos downloads do Rasgo Modular serviu de referência.
+- As quatro páginas de instalação registram o estado da prévia VST3/LV2,
+  apontam para as instruções de compilação e descrevem instalação, abertura
+  no Ardour, reprodução e salvamento de A/B. A edição Pure Data/Web mantém
+  o link para seu repositório. Tutorial e Learn indicam a versão desktop
+  que documentam e oferecem o atalho para a prévia.
+- `gerar_idiomas.py` preserva os caminhos na mesma língua para Tutorial,
+  Learn e Instalação. Conferidos nas quatro línguas os links e âncoras de
+  16 páginas, dez capítulos de Tutorial e 49 entradas de Learn por língua.
+  As checagens do gerador e de SEO passaram. O Chrome abriu as duas âncoras
+  de distribuição a 390 e 1.280 px em EN, PT, FR e ES. As capturas em
+  português ficaram em `.local-build/site-audit.KJGboX/`.
+- A atualização do site fica na branch de distribuição para revisão. O
+  deploy público usa `main`. Os links de download para VST3/LV2 entram
+  quando os pacotes, checksums e fontes estiverem publicados, após
+  validar o build com teto de glibc 2.35 e a abertura no host nessa base.

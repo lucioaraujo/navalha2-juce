@@ -479,4 +479,25 @@
     "The native app treats learning as a performance surface, not a help overlay. Ten chapters move from material to take, while the contextual LEARN panel keeps the meaning of a control available at the moment of use — in EN/PT/FR/ES.": "La aplicación nativa trata el aprendizaje como una superficie de performance, no como una ayuda superpuesta. Diez capítulos recorren el camino de la materia a la toma, mientras el panel contextual LEARN mantiene disponible el sentido de cada control en el momento de uso — en EN/PT/FR/ES.",
     "05 / QUICK START": "05 / INICIO RÁPIDO", "06 / INTERFACE": "06 / INTERFAZ", "07 / TECHNOLOGY": "07 / TECNOLOGÍA", "08 / STATUS": "08 / ESTADO", "09 / DOCUMENTATION": "09 / DOCUMENTACIÓN", "10 / CREDITS": "10 / CRÉDITOS"
   });
+  Object.assign(window.NavalhaSiteLocales.pt, {
+    "Installation": "Instalação",
+    "Current project status": "Estado atual do projeto",
+    "Download the desktop app ↓": "Baixar o aplicativo desktop ↓",
+    "Desktop v0.2.2 for Windows, macOS and Linux.": "Desktop v0.2.2 para Windows, macOS e Linux.",
+    "Linux plug-in preview": "Prévia dos plugins no Linux"
+  });
+  Object.assign(window.NavalhaSiteLocales.fr, {
+    "Tutorial": "Tutoriel",
+    "Current project status": "État actuel du projet",
+    "Download the desktop app ↓": "Télécharger l’application ↓",
+    "Desktop v0.2.2 for Windows, macOS and Linux.": "Version de bureau v0.2.2 pour Windows, macOS et Linux.",
+    "Linux plug-in preview": "Préversion des plug-ins Linux"
+  });
+  Object.assign(window.NavalhaSiteLocales.es, {
+    "Installation": "Instalación",
+    "Current project status": "Estado actual del proyecto",
+    "Download the desktop app ↓": "Descargar la aplicación de escritorio ↓",
+    "Desktop v0.2.2 for Windows, macOS and Linux.": "Versión de escritorio v0.2.2 para Windows, macOS y Linux.",
+    "Linux plug-in preview": "Versión de prueba de plugins para Linux"
+  });
 })();

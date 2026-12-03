@@ -7,7 +7,7 @@
   <meta name="theme-color" content="#0a0d0d">
   <title>Installation — Navalha 2</title>
   <link rel="icon" type="image/png" href="assets/favicon.png">
-  <link rel="stylesheet" href="assets/site.css?v=20260828-1">
+  <link rel="stylesheet" href="assets/site.css?v=20261204-1">
   <script src="assets/site.js?v=20260810-5" defer></script>
   <!-- SEO:INICIO — gerado por seo.py; editar lá, não aqui -->
   <link rel="canonical" href="https://navalha2.arquiviagem.net/instalacao.html">
@@ -110,20 +110,33 @@
   <h1>Installation</h1>
   <p class="page-lead">How to install Navalha 2 on Windows, macOS and Linux, and what it needs from the computer.</p>
 </section>
-<section class="page-section" id="download"><h2>Download</h2><p>Version 0.2.2, the current one. The Windows and macOS security warnings are expected and appear only the first time.</p>
-<p class="page-downloads"><a class="button" href="https://github.com/lucioaraujo/navalha2-juce/releases/download/v0.2.2/navalha2-0.2.2-win64.exe">Windows · .exe</a> <a class="button" href="https://github.com/lucioaraujo/navalha2-juce/releases/download/v0.2.2/navalha2-0.2.2-win64.zip">Windows · .zip</a> <a class="button" href="https://github.com/lucioaraujo/navalha2-juce/releases/download/v0.2.2/navalha2-0.2.2-Darwin.dmg">macOS · .dmg</a> <a class="button" href="https://github.com/lucioaraujo/navalha2-juce/releases/download/v0.2.2/navalha2_0.2.2_x86_64.deb">Linux · .deb</a> <a class="button" href="https://github.com/lucioaraujo/navalha2-juce/releases/download/v0.2.2/navalha2-0.2.2-linux-x86_64.AppImage">Linux · AppImage</a> <a class="button" href="https://github.com/lucioaraujo/navalha2-juce/releases/download/v0.2.2/navalha2-0.2.2-linux-x86_64.tar.gz">Linux · .tar.gz</a></p></section>
+<section class="page-section" id="download"><h2>Download the desktop app</h2>
+<p>Navalha 2 v0.2.2. Choose the package for your operating system.</p>
+<div class="page-learn-grid">
+  <article class="page-learn"><h3>Windows</h3><p>Use the installer or the portable ZIP.</p>
+  <div class="page-downloads"><a class="button button-primary" href="https://github.com/lucioaraujo/navalha2-juce/releases/download/v0.2.2/navalha2-0.2.2-win64.exe">Installer · .exe</a> <a class="button" href="https://github.com/lucioaraujo/navalha2-juce/releases/download/v0.2.2/navalha2-0.2.2-win64.zip">Portable · .zip</a></div></article>
+  <article class="page-learn"><h3>macOS</h3><p>One package for Intel and Apple Silicon Macs.</p>
+  <div class="page-downloads"><a class="button button-primary" href="https://github.com/lucioaraujo/navalha2-juce/releases/download/v0.2.2/navalha2-0.2.2-Darwin.dmg">macOS · .dmg</a></div></article>
+  <article class="page-learn"><h3>Linux</h3><p>Use .deb on Ubuntu, Debian or Mint. Other distributions can use AppImage or .tar.gz.</p>
+  <div class="page-downloads"><a class="button button-primary" href="https://github.com/lucioaraujo/navalha2-juce/releases/download/v0.2.2/navalha2_0.2.2_x86_64.deb">.deb</a> <a class="button" href="https://github.com/lucioaraujo/navalha2-juce/releases/download/v0.2.2/navalha2-0.2.2-linux-x86_64.AppImage">AppImage</a> <a class="button" href="https://github.com/lucioaraujo/navalha2-juce/releases/download/v0.2.2/navalha2-0.2.2-linux-x86_64.tar.gz">.tar.gz</a></div></article>
+</div>
+<p><a href="#plugins">Linux plug-in preview</a> · <a href="#browser">Pure Data/Web edition</a></p></section>
 <section class="page-section"><h2>Windows</h2><ol><li>Download <code>navalha2-&lt;version&gt;-win64.exe</code> and open it.</li><li>Windows shows <strong>"Windows protected your PC"</strong>: click <strong>"More info"</strong>, then <strong>"Run anyway"</strong>.</li><li>If Windows asks for administrator permission, click <strong>"Yes"</strong>.</li><li>Click <strong>"Next"</strong> to the end. Navalha 2 is then in the Start menu and on the desktop; each new version replaces the previous one.</li></ol>
 <p><strong>Without installing:</strong> unzip <code>navalha2-&lt;version&gt;-win64.zip</code> and open <code>Navalha 2.exe</code>.</p></section>
 <section class="page-section"><h2>macOS</h2><ol><li>Download <code>navalha2-&lt;version&gt;-Darwin.dmg</code>. It works on Intel and Apple Silicon Macs.</li><li>Open it and drag Navalha 2 into <strong>Applications</strong>.</li><li>Open the app. The first time, macOS blocks it, because it is signed ad hoc, without a paid Apple Developer ID. Click <strong>"OK"</strong>.</li><li>Allow the app once: in <strong>System Settings → Privacy &amp; Security</strong>, click <strong>"Open Anyway"</strong> and confirm. On macOS 14 or earlier: right-click the app in Finder → <strong>Open → Open</strong>.</li><li>The first time you record from the microphone or an audio interface, macOS asks for permission: allow it.</li></ol>
 <p>If the button does not appear, use Terminal. The command removes the quarantine mark macOS puts on every downloaded file:</p>
 <pre><code>xattr -dr com.apple.quarantine "/Applications/Navalha 2.app"</code></pre></section>
 <section class="page-section"><h2>Linux</h2><ul><li><strong>Ubuntu 22.04+, Debian 12+, Mint 21+:</strong> double-click the <code>.deb</code>, or <code>sudo apt install ./navalha2_&lt;version&gt;_x86_64.deb</code>.</li><li><strong>Other distributions, AppImage:</strong> make it executable (Properties → allow executing, or <code>chmod +x</code>) and open it.</li><li><strong>Other distributions, <code>.tar.gz</code>:</strong> unpack it and run <code>./install.sh</code>, which installs for your user, without root; <code>./install.sh --remove</code> undoes it.</li></ul></section>
-<section class="page-section" id="plugins"><h2>Plug-ins for Linux</h2>
-<p>VST3 and LV2 are in preview for Linux x86-64. The downloads above are the desktop application.</p>
-<p>For a preview build, copy the complete <code>.vst3</code> bundle to <code>~/.vst3/</code> or the <code>.lv2</code> bundle to <code>~/.lv2/</code>. Rescan in your host and connect its master to your stereo output.</p></section>
+<section class="page-section" id="plugins"><h2>Linux plug-in preview</h2>
+<p>The VST3 and LV2 previews target Linux x86-64. Public plug-in downloads are pending compatibility testing. <a href="https://github.com/lucioaraujo/navalha2-juce/blob/a3d95e64abfbece73b50fa47ed775cd9610465ef/docs/PLANO_DISTRIBUICAO_PLUGIN_WEB.md#gerar-a-prévia-linux">Build the preview from source (Portuguese guide)</a>.</p>
+<ol>
+  <li>Close the host, unpack the archive and copy the complete bundle to the folder for its format. <code>Navalha 2.vst3</code> → <code>~/.vst3/</code> · <code>Navalha 2.lv2</code> → <code>~/.lv2/</code>.</li>
+  <li>Rescan plug-ins in Ardour or your DAW. Insert Navalha 2 on a track and double-click its processor to open the editor.</li>
+  <li>Load WAV, AIFF, FLAC, Ogg Vorbis or MP3 into A or B. Start playback in Navalha and connect the host’s master to your stereo output. Save the DAW session to retain both sources.</li>
+</ol></section>
 <section class="page-section" id="browser"><h2>Browser edition</h2>
 <p>The separate Pure Data/Web edition has its own instructions. <a href="https://github.com/lucioaraujo/navalha2-pd">Pure Data/Web project</a>.</p></section>
-<section class="page-section"><h2>Requirements</h2><table class="page-table"><tr><th scope="row"><strong>Windows</strong></th><td>Windows 10 or 11, 64-bit</td></tr><tr><th scope="row"><strong>macOS</strong></th><td>10.15 or later (Intel), 11 or later (Apple Silicon); one Universal 2 package</td></tr><tr><th scope="row"><strong>Linux</strong></th><td>x86-64 with glibc 2.35 or newer; launch-tested on Debian 12, Ubuntu 24.04, Fedora and Arch</td></tr><tr><th scope="row"><strong>Processor</strong></th><td>2 cores at 2 GHz; 4 modern cores recommended for musical use</td></tr><tr><th scope="row"><strong>Memory</strong></th><td>4 GB; 8 GB or more recommended (long WAV files use memory in proportion to their size)</td></tr><tr><th scope="row"><strong>Disk</strong></th><td>300 MB for the app, plus your recordings</td></tr><tr><th scope="row"><strong>Screen</strong></th><td>1480 × 900 for the main interface</td></tr><tr><th scope="row"><strong>Audio</strong></th><td>any stereo output; a USB interface is recommended for recording</td></tr></table>
+<section class="page-section"><h2>Desktop requirements</h2><table class="page-table"><tr><th scope="row"><strong>Windows</strong></th><td>Windows 10 or 11, 64-bit</td></tr><tr><th scope="row"><strong>macOS</strong></th><td>10.15 or later (Intel), 11 or later (Apple Silicon); one Universal 2 package</td></tr><tr><th scope="row"><strong>Linux</strong></th><td>x86-64 with glibc 2.35 or newer; launch-tested on Debian 12, Ubuntu 24.04, Fedora and Arch</td></tr><tr><th scope="row"><strong>Processor</strong></th><td>2 cores at 2 GHz; 4 modern cores recommended for musical use</td></tr><tr><th scope="row"><strong>Memory</strong></th><td>4 GB; 8 GB or more recommended (long WAV files use memory in proportion to their size)</td></tr><tr><th scope="row"><strong>Disk</strong></th><td>300 MB for the app, plus your recordings</td></tr><tr><th scope="row"><strong>Screen</strong></th><td>1480 × 900 for the main interface</td></tr><tr><th scope="row"><strong>Audio</strong></th><td>any stereo output; a USB interface is recommended for recording</td></tr></table>
 <p>These are reference values from the project's requirement guides, not measured on a reference machine. For anything else, write to <strong>rasgo.instruments@gmail.com</strong>.</p></section>
 </main>
 

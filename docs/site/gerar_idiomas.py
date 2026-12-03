@@ -19,10 +19,9 @@ Rules reproduced from localized-page.js:
 - the language-nav link of the current locale gets `class="active"` and
   `aria-current="page"`, the others lose them.
 
-What changes on purpose: the localized pages no longer use
-`<base href="../">`. Relative URLs are rewritten with a `../` prefix instead,
-so same-page anchors (`#workflow`) work natively — the loader had to
-intercept clicks to undo the side effect of <base>.
+Localized pages use the same-language Tutorial, Learn and Installation
+routes. Shared resources keep a `../` prefix and page anchors are relative
+to the localized page.
 
 Each localized page keeps its own <head> (localized title/description, the
 seo.py block); only the loader scripts are swapped for `site.js`, which the
@@ -44,6 +43,7 @@ HERE = pathlib.Path(__file__).parent
 LOCALES = ("pt", "fr", "es")
 TRANSLATABLE_ATTRS = ("aria-label", "title", "alt")
 URL_ATTRS = ("href", "src")
+LOCAL_PAGES = {"tutorial.html", "aprender.html", "instalacao.html"}
 RAW_TEXT = {"script", "style"}
 VOID = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link",
         "meta", "source", "track", "wbr"}
@@ -91,6 +91,9 @@ def normalize(value):
 def rewrite_url(url):
     """The page moved one directory down and lost <base href="../">."""
     if not url or url.startswith(("#", "/", "http:", "https:", "mailto:", "tel:", "data:", "javascript:")):
+        return url
+    path = re.split(r"[?#]", url, maxsplit=1)[0].removeprefix("./")
+    if path in LOCAL_PAGES:
         return url
     return "../" if url in ("./", ".") else "../" + url
 
