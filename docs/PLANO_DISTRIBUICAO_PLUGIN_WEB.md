@@ -535,7 +535,11 @@ respeitando permissões de áudio e arquivos do navegador.
   Corrigido também o alvo `#top` ausente nos cabeçalhos internos de Instalação,
   Tutorial e Learn nas quatro línguas. `gerar_idiomas.py --check`, `seo.py
   --verificar` e `git diff --check` passaram.
-- Próximo passo imediato: publicar estas páginas pela branch `main` e verificar
-  o deploy público. Pendência de release: validar varredura, reprodução e
-  round-trip de estado A/B num host Windows e num host macOS; manter a release
-  como prévia até esses testes.
+- O deploy público concluiu com sucesso no run
+  [47436808778](https://github.com/lucioaraujo/navalha2-juce/actions/runs/47436808778).
+  Os HTMLs publicados de EN, PT, FR e ES foram consultados; cada um contém os
+  três links Windows/macOS e cada download da pré-release responde HTTP 200
+  depois do redirecionamento.
+- Pendência de release: validar varredura, reprodução e round-trip de estado A/B
+  num host Windows e num host macOS; manter a release como prévia até esses
+  testes.
