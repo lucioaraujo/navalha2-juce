@@ -1,0 +1,161 @@
+name: Package Windows and macOS plug-in previews
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-plugin-preview-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows-vst3:
+    name: Windows x64 VST3
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out Navalha 2
+        uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - name: Check out pinned JUCE 9.0.3
+        uses: actions/checkout@v5
+        with:
+          repository: juce-framework/JUCE
+          ref: be29c81492b6151c8ea8d14c840e1311963b3a83
+          path: JUCE
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+
+      - name: Configure Windows x64
+        run: >
+          cmake -S . -B build -A x64
+          -DCMAKE_BUILD_TYPE=Release
+          -DNAVALHA_JUCE_PATH=${{ github.workspace }}/JUCE
+          -DNAVALHA_BUILD_TESTS=OFF
+          -DNAVALHA_BUILD_TOOLS=OFF
+          -DNAVALHA_ENABLE_WEBVIEW=OFF
+
+      - name: Build VST3
+        run: cmake --build build --config Release --parallel 2 --target Navalha2Plugin_VST3
+
+      - name: Verify the VST3 has no dynamic Visual C++ runtime dependency
+        shell: pwsh
+        run: |
+          $module = Get-ChildItem -Recurse -Path build -File -Filter 'Navalha 2.vst3' |
+                    Select-Object -First 1
+          if (-not $module) { throw 'Navalha 2 VST3 module was not found' }
+          $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath
+          $dumpbin = Get-ChildItem "$vs\VC\Tools\MSVC\*\bin\Hostx64\x64\dumpbin.exe" |
+                     Select-Object -First 1
+          if (-not $dumpbin) { throw 'dumpbin not found' }
+          $deps = & $dumpbin.FullName /dependents $module.FullName
+          $deps
+          $bad = $deps | Select-String -Pattern 'VCRUNTIME|MSVCP|api-ms-win-crt'
+          if ($bad) { throw "VST3 depends on dynamic Visual C++ runtime: $bad" }
+
+      - name: Package VST3 and source archives
+        run: >
+          python packaging/plugins/package_plugins.py
+          --build-dir build --juce-dir JUCE --platform windows-x64
+          --formats VST3 --output-dir dist
+
+      - name: Upload Windows preview
+        uses: actions/upload-artifact@v5
+        with:
+          name: navalha2-windows-x64-plugins
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 30
+
+  macos-universal:
+    name: macOS Universal 2 VST3 and AU
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - name: Check out Navalha 2
+        uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - name: Check out pinned JUCE 9.0.3
+        uses: actions/checkout@v5
+        with:
+          repository: juce-framework/JUCE
+          ref: be29c81492b6151c8ea8d14c840e1311963b3a83
+          path: JUCE
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+
+      - name: Configure Universal 2
+        run: >
+          cmake -S . -B build
+          -DCMAKE_BUILD_TYPE=Release
+          -DNAVALHA_JUCE_PATH="$GITHUB_WORKSPACE/JUCE"
+          -DNAVALHA_BUILD_TESTS=OFF
+          -DNAVALHA_BUILD_TOOLS=OFF
+          -DNAVALHA_ENABLE_WEBVIEW=OFF
+
+      - name: Build VST3 and Audio Unit
+        run: cmake --build build --config Release --parallel 2 --target Navalha2Plugin_VST3 Navalha2Plugin_AU
+
+      - name: Seal and validate Universal 2 plug-in bundles
+        shell: bash
+        run: |
+          set -euo pipefail
+          root=build/src/app/Navalha2Plugin_artefacts/Release
+          for pair in "VST3:Navalha 2.vst3" "AU:Navalha 2.component"; do
+            format=${pair%%:*}
+            name=${pair#*:}
+            bundle="$root/$format/$name"
+            test -d "$bundle" || { echo "::error::Missing bundle $bundle"; exit 1; }
+            codesign --force --deep --sign - "$bundle"
+            codesign --verify --deep --strict --verbose=2 "$bundle"
+            module=$(find "$bundle/Contents" -type f -path '*/MacOS/*' -print -quit)
+            test -n "$module" || { echo "::error::No executable in $bundle"; exit 1; }
+            info=$(lipo -info "$module")
+            echo "$info"
+            [[ "$info" == *x86_64* && "$info" == *arm64* ]] || {
+              echo "::error::Expected x86_64 and arm64 slices in $module"; exit 1;
+            }
+            for arch in x86_64 arm64; do
+              codesign -dv --arch "$arch" "$bundle" 2>&1 | grep -q 'Signature=adhoc'
+            done
+            test -d "$bundle/Contents/_CodeSignature"
+          done
+          exe="$root/VST3/Navalha 2.vst3/Contents/MacOS/Navalha 2"
+          for arch in x86_64 arm64; do
+            otool -l -arch "$arch" "$exe" | grep -A4 'LC_BUILD_VERSION\|LC_VERSION_MIN_MACOSX'
+            minos=$(otool -l -arch "$arch" "$exe" | awk '/LC_BUILD_VERSION/{f=1} f && /minos/{print $2; exit}')
+            test -n "$minos" || { echo "::error::No deployment target for $arch"; exit 1; }
+            if [[ "$arch" == x86_64 ]]; then
+              [[ "$minos" == 10.15* ]] || { echo "::error::x86_64 target must be macOS 10.15, got $minos"; exit 1; }
+            else
+              [[ "$minos" == 11.* ]] || { echo "::error::arm64 target must be macOS 11, got $minos"; exit 1; }
+            fi
+          done
+
+      - name: Package VST3, AU, and source archives
+        run: >
+          python3 packaging/plugins/package_plugins.py
+          --build-dir build --juce-dir JUCE --platform macos-universal
+          --formats VST3 AU --output-dir dist
+
+      - name: Upload macOS preview
+        uses: actions/upload-artifact@v5
+        with:
+          name: navalha2-macos-universal-plugins
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 30

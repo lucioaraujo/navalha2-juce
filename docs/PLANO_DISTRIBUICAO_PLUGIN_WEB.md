@@ -460,3 +460,33 @@ respeitando permissões de áudio e arquivos do navegador.
   a atualização das páginas para `main`, para o deploy do site. A validação
   gráfica do LV2 e a escuta dos binários Jammy pelo dispositivo do host
   permanecem pendentes.
+
+### Expansão da prévia para Windows e macOS — 4 de dezembro de 2026
+
+- Escopo: Windows x64 VST3; macOS Universal 2 VST3 e AU. O CMake já declara
+  VST3 nas duas plataformas e AU no macOS. O release publicado continua
+  contendo apenas os pacotes Linux até que os novos bundles sejam gerados,
+  inspecionados e testados em hosts das plataformas correspondentes.
+- Criado `packaging/plugins/package_plugins.py` para empacotar bundles VST3/AU
+  com os avisos de licença do projeto/JUCE, instruções, fontes arquivadas dos
+  commits exatos, informações do alvo e checksums. Os nomes seguem o padrão
+  de distribuição multiplataforma do RASGO.
+- Criado `.github/workflows/package-desktop-plugins.yml`, manual e cancelável
+  por concorrência: Windows valida que o VST3 não depende do runtime dinâmico
+  MSVC; macOS valida os bundles VST3/AU, Universal 2, deployment targets
+  10.15 (Intel) e 11.0 (Apple Silicon), e assinatura ad-hoc completa.
+  Os artefatos ficam como Actions artifacts por 30 dias, sem publicar uma
+  release automaticamente.
+- Validação local desta preparação: sintaxe Python e `git diff --check`
+  passaram. Não houve build Windows/macOS, execução de workflow ou teste em
+  DAW nessas plataformas.
+- Custo estimado para uma execução completa, usando os limites do workflow:
+  até 45 min Windows ×2 e 60 min macOS ×10 = 690 minutos equivalentes Linux.
+  A conta/repositório é público, sem consumo da cota mensal indicada na regra
+  §9.1 de `RASGO_DOCUMENTATION/GOVERNANCA_E_TRANSVERSALIDADE.md`; os runners
+  continuam consumindo recursos externos. O workflow é somente manual.
+- Próximos passos: publicar o workflow nesta branch, executar uma vez após
+  autorização registrada para o uso dos runners; corrigir falhas; conferir
+  arquivos, checksums e bundles. Testar VST3 no Windows e VST3/AU em um host
+  macOS real. Só depois anexar os pacotes ao pré-release e atualizar as quatro
+  páginas do site com os links e os requisitos confirmados.
