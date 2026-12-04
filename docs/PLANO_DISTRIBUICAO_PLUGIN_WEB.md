@@ -543,3 +543,20 @@ respeitando permissões de áudio e arquivos do navegador.
 - Pendência de release: validar varredura, reprodução e round-trip de estado A/B
   num host Windows e num host macOS; manter a release como prévia até esses
   testes.
+
+### Validação automatizada adicional — pluginval
+
+- Para ampliar a verificação antes do teste em DAW, o workflow agora baixa o
+  `pluginval` estável v1.0.4 com SHA-256 fixado por plataforma e executa
+  strictness 5 contra VST3 no Windows, e VST3/AU no macOS. O nível 5 cobre o
+  conjunto base de compatibilidade de host; no AU, o validator também chama
+  `auval`. O procedimento é automatizado e continua separado do teste de DAW
+  real.
+- Os hashes vêm dos arquivos oficiais do release do Tracktion/pluginval:
+  Windows `c08e61ce…ec715ab`; macOS `3c4c533b…82b29f`. As páginas oficiais
+  descrevem o modo headless, o código de saída por sucesso/falha e a validação
+  VST3/AU.
+- Essa alteração no workflow ainda não foi executada. Próximo passo: rodar uma
+  vez na branch, observar os resultados e, se passar, publicar uma nova revisão
+  da prévia com os builds e checksums correspondentes. A verificação em DAW
+  Windows/macOS continua pendente.
