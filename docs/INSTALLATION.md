@@ -7,6 +7,8 @@ Os instaladores publicados do aplicativo desktop estão na
 
 - [English — Installing, step by step](#installing-step-by-step)
 - [Português — Instalar, passo a passo](#instalar-passo-a-passo)
+- [English — Windows/macOS plug-in preview](#windows-and-macos-plug-in-preview)
+- [Português — Prévia dos plugins Windows/macOS](#prévia-dos-plugins-windows-e-macos)
 - [English — Linux plugin preview](#linux-plugin-preview)
 - [Português — Prévia dos plugins no Linux](#prévia-dos-plugins-no-linux)
 - Detailed Debian package guides / guias detalhados do pacote Debian:
@@ -119,6 +121,31 @@ previous one by itself.
 These are **reference values** from the project's requirement guides
 (linked above). They were **not measured** on a reference machine, unlike
 Rasgo Modular and Antitotem.
+
+### Windows and macOS plug-in preview
+
+This technical preview was built with JUCE 9.0.3. Windows x64 provides
+VST3. macOS Universal 2 provides VST3 and Audio Unit for Intel (macOS 10.15+)
+and Apple Silicon (macOS 11+). CI checked the bundles, Windows static runtime,
+macOS architectures and ad-hoc signatures. Native Windows/macOS host scanning,
+playback and session save/restore still need testing.
+
+Download the [Windows and macOS plug-in packages](https://github.com/lucioaraujo/navalha2-juce/releases/tag/plugins-desktop-v0.2.2-preview.1).
+The release includes source archives, build information and `SHA256SUMS`.
+
+1. **Windows VST3:** close the host, unpack the ZIP and copy the complete
+   `Navalha 2.vst3` folder to `C:\Program Files\Common Files\VST3\`.
+   Administrator permission may be required.
+2. **macOS VST3/AU:** close the host and copy the complete
+   `Navalha 2.vst3` bundle to `~/Library/Audio/Plug-Ins/VST3/`, or
+   `Navalha 2.component` to `~/Library/Audio/Plug-Ins/Components/`. The
+   ad-hoc signature is not notarized. If the host blocks the bundle, remove
+   its quarantine in Terminal with `xattr -dr com.apple.quarantine
+   "$HOME/Library/Audio/Plug-Ins/VST3/Navalha 2.vst3"` (replace the path with
+   the `.component` bundle when installing AU).
+3. Restart or rescan the host, insert Navalha 2 on a track, and open its
+   editor. Load audio into A and B, choose a pattern that uses them, press
+   PLAY in Navalha, and save the host session to preserve both sources.
 
 ### Linux plugin preview
 
@@ -261,6 +288,32 @@ Estes são **valores de referência**, tirados dos guias de requisitos do
 projeto (links acima). Eles **não foram medidos** numa máquina de
 referência, ao contrário do que foi feito com o Rasgo Modular e com o
 Antitotem.
+
+### Prévia dos plugins Windows e macOS
+
+Esta prévia técnica foi compilada com JUCE 9.0.3. Windows x64 oferece VST3.
+macOS Universal 2 oferece VST3 e Audio Unit para Intel (macOS 10.15+) e Apple
+Silicon (macOS 11+). A CI conferiu os bundles, o runtime estático do Windows,
+as arquiteturas macOS e as assinaturas ad hoc. A varredura em hosts nativos de
+Windows/macOS, a reprodução e o salvamento/restauração de sessão ainda precisam
+ser testados.
+
+Baixe os [pacotes de plugins Windows e macOS](https://github.com/lucioaraujo/navalha2-juce/releases/tag/plugins-desktop-v0.2.2-preview.1).
+A release também contém as fontes, informações dos builds e `SHA256SUMS`.
+
+1. **VST3 no Windows:** feche o host, descompacte o ZIP e copie a pasta inteira
+   `Navalha 2.vst3` para `C:\Program Files\Common Files\VST3\`. Pode ser
+   necessário autorizar o acesso de administrador.
+2. **VST3/AU no macOS:** feche o host e copie o bundle completo
+   `Navalha 2.vst3` para `~/Library/Audio/Plug-Ins/VST3/`, ou
+   `Navalha 2.component` para `~/Library/Audio/Plug-Ins/Components/`. A
+   assinatura ad hoc não é notarizada. Se o host bloquear o bundle, remova a
+   quarentena no Terminal com `xattr -dr com.apple.quarantine
+   "$HOME/Library/Audio/Plug-Ins/VST3/Navalha 2.vst3"` (troque o caminho para
+   o bundle `.component` ao instalar AU).
+3. Reinicie o host ou refaça a varredura, insira o Navalha 2 numa faixa e abra
+   o editor. Carregue áudio em A e B, escolha um padrão que as use, pressione
+   PLAY no Navalha e salve a sessão do host para preservar as duas fontes.
 
 ### Prévia dos plugins no Linux
 

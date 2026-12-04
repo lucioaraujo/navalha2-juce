@@ -490,3 +490,52 @@ respeitando permissões de áudio e arquivos do navegador.
   arquivos, checksums e bundles. Testar VST3 no Windows e VST3/AU em um host
   macOS real. Só depois anexar os pacotes ao pré-release e atualizar as quatro
   páginas do site com os links e os requisitos confirmados.
+
+### Prévia de plugins Windows/macOS — 4 de dezembro de 2026
+
+- Com a autorização do autor, o workflow foi promovido à `main` e executado
+  manualmente na branch `navalha2-plugin-distribution`. Run
+  [47432588433](https://github.com/lucioaraujo/navalha2-juce/actions/runs/47432588433)
+  concluiu verde: Windows x64 VST3 compilou, empacotou e passou a guarda do
+  runtime estático; macOS compilou VST3/AU Universal 2 e passou pela validação
+  de ambas as arquiteturas, deployment target e assinatura ad hoc.
+- Os artifacts foram baixados e conferidos: três ZIPs íntegros, executável PE
+  x64 no pacote Windows, Mach-O Universal 2 nos dois pacotes macOS, sete
+  checksums corretos por conjunto e arquivos de fonte/build-info. Os notices de
+  licença ficam dentro dos pacotes. A verificação física de host ainda não foi
+  executada em Windows/macOS.
+- Publicada a pré-release
+  [plugins-desktop-v0.2.2-preview.1](https://github.com/lucioaraujo/navalha2-juce/releases/tag/plugins-desktop-v0.2.2-preview.1)
+  com oito assets: Windows VST3; macOS Universal 2 VST3 e AU; fontes Navalha 2
+  e JUCE; `SHA256SUMS`; e build-info de cada plataforma. As notas identificam
+  a prévia como não validada ainda em hosts Windows/macOS. A assinatura macOS
+  é ad hoc e não notarizada.
+- Atualizados localmente `docs/INSTALLATION.md`, as quatro páginas de
+  instalação e os quatro tutoriais. As páginas explicam os formatos por SO,
+  requisitos de arquitetura, instalação e primeiro uso, assinatura macOS e
+  limites dos testes. Nenhuma página ainda foi publicada por deploy depois
+  desta inclusão.
+- Continuidade: revisar as traduções e âncoras; fazer a validação estática dos
+  links das quatro páginas; registrar estas alterações; promover à `main` e
+  conferir o deploy. Depois obter teste de varredura, áudio e salvar/restaurar
+  em host Windows e macOS antes de sair da pré-release.
+
+### Release e páginas Windows/macOS — 4 de dezembro de 2026
+
+- A pré-release desktop foi criada e publicada. Os oito assets estão com
+  estado `uploaded`; as somas locais passaram e os oito downloads redirecionam
+  para respostas HTTP 200. Os Linux VST3/LV2 permanecem na release Linux
+  separada.
+- `docs/INSTALLATION.md`, as páginas de instalação EN/PT/FR/ES e os tutoriais
+  EN/PT/FR/ES agora apontam para as prévias por plataforma. As instruções
+  distinguem VST3 Windows, VST3/AU macOS e Linux, informam a assinatura ad hoc
+  sem notarização e registram que falta testar os hosts nativos de desktop.
+- A revisão estática dos quatro idiomas confirmou as âncoras `top`,
+  `desktop-plugins`, `plugins`, oito links de release e a ligação dos tutoriais.
+  Corrigido também o alvo `#top` ausente nos cabeçalhos internos de Instalação,
+  Tutorial e Learn nas quatro línguas. `gerar_idiomas.py --check`, `seo.py
+  --verificar` e `git diff --check` passaram.
+- Próximo passo imediato: publicar estas páginas pela branch `main` e verificar
+  o deploy público. Pendência de release: validar varredura, reprodução e
+  round-trip de estado A/B num host Windows e num host macOS; manter a release
+  como prévia até esses testes.
