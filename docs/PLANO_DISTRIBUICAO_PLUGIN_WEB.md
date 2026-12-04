@@ -413,7 +413,7 @@ respeitando permissões de áudio e arquivos do navegador.
   fontes do Navalha 2 e do JUCE 9.0.3. As páginas de instalação nas quatro
   línguas mostram a compatibilidade testada com Ardour 6.9 e 8.4.
 
-### Candidato Linux em Ubuntu 22.04.5 — 4 de dezembro de 2026
+### Pré-release Linux em Ubuntu 22.04.5 — 4 de dezembro de 2026
 
 - Ubuntu Base oficial x86-64, verificado por assinatura e SHA-256, em um
   sistema de arquivos isolado por Bubblewrap. O build Release usou as
@@ -443,14 +443,20 @@ respeitando permissões de áudio e arquivos do navegador.
   A receita foi conferida com pacotes JUCE 8.0.13 e 9.0.3. As páginas de
   instalação em EN, PT, FR e ES e o guia do repositório registram qual
   formato usar no Ardour 6.9 e o teste com Ardour 8.4.
-- Os arquivos para publicação ficam em
-  `.local-build/jammy-compat.3CN3eD/qa/dist-verified/`. O diretório contém
+- Os pacotes binários extraídos e verificados ficam em
+  `.local-build/jammy-compat.3CN3eD/qa/dist-verified/`. Os seis arquivos
+  publicados foram preparados em
+  `.local-build/jammy-compat.3CN3eD/qa/release-assets/`. O release contém
   os dois pacotes, as fontes correspondentes do Navalha 2 e do JUCE, o
-  patch de empacotamento e documentação, `build-info.txt` e `SHA256SUMS`.
+  `build-info.txt` e `SHA256SUMS`.
   Os logs de compilação e das checagens ficaram no diretório de trabalho
   `.local-build/jammy-compat.3CN3eD/`.
-- Retomada: publicar os arquivos como pré-release Linux com uma tag fora
-  do padrão `v*` do workflow desktop. Após conferir os links públicos,
-  vinculá-los nas quatro páginas de instalação e publicar pelo fluxo de
-  `main`. A validação gráfica do LV2 e a escuta dos binários Jammy pelo
-  dispositivo do host permanecem pendentes.
+- Publicado como [pré-release Linux VST3/LV2](https://github.com/lucioaraujo/navalha2-juce/releases/tag/plugins-linux-v0.2.2-preview.1),
+  usando a tag `plugins-linux-v0.2.2-preview.1`, fora do padrão `v*`
+  que aciona builds desktop de Windows e macOS.
+- As quatro páginas de instalação têm links diretos para os dois plugins,
+  checksums, fontes e informações do build. Retomada: conferir os links
+  do release publicamente. Os seis arquivos responderam HTTP 200. Promover
+  a atualização das páginas para `main`, para o deploy do site. A validação
+  gráfica do LV2 e a escuta dos binários Jammy pelo dispositivo do host
+  permanecem pendentes.
