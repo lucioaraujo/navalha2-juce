@@ -122,9 +122,12 @@ Rasgo Modular and Antitotem.
 
 ### Linux plugin preview
 
-The preview for this branch packages VST3 and LV2 separately for Linux
-x86-64. The locally built archives require **glibc 2.38 or newer**. For a build
-from another machine, read the minimum glibc version in its `README.txt`.
+The Ubuntu 22.04 preview packages VST3 and LV2 separately for Linux x86-64
+and requires **glibc 2.35 or newer**. Each archive lists its build's minimum
+glibc version in `README.txt`. Download the [VST3 and LV2 preview packages](https://github.com/lucioaraujo/navalha2-juce/releases/tag/plugins-linux-v0.2.2-preview.1).
+
+Ardour 6.9 on Ubuntu 22.04 loads the **VST3**. The **LV2** requires
+`boundedBlockLength` from the host, which was verified with Ardour 8.4.
 
 1. Close the host and unpack the preview archive. Copy the complete
    `Navalha 2.vst3` bundle to `~/.vst3/`, or the complete `Navalha 2.lv2`
@@ -145,8 +148,8 @@ from another machine, read the minimum glibc version in its `README.txt`.
 5. Save the **Ardour session** to store the plugin state and both embedded
    audio sources. Reopen the session to check that the waveforms return.
 
-The [distribution plan](PLANO_DISTRIBUICAO_PLUGIN_WEB.md) records the local
-validation and the release compatibility still to be checked.
+The [distribution plan](PLANO_DISTRIBUICAO_PLUGIN_WEB.md) records the
+compatibility tests and the release files.
 
 ---
 
@@ -261,10 +264,13 @@ Antitotem.
 
 ### Prévia dos plugins no Linux
 
-A prévia desta branch oferece pacotes separados de VST3 e LV2 para Linux
-x86-64. Os arquivos compilados nesta máquina exigem **glibc 2.38 ou mais
-recente**. Em um pacote de outra máquina, consulte a versão mínima no
-`README.txt` que acompanha o arquivo.
+A prévia compilada em Ubuntu 22.04 oferece pacotes separados de VST3 e LV2
+para Linux x86-64 e exige **glibc 2.35 ou mais recente**. O `README.txt`
+de cada arquivo informa a versão mínima da compilação. Baixe os pacotes
+[VST3 e LV2](https://github.com/lucioaraujo/navalha2-juce/releases/tag/plugins-linux-v0.2.2-preview.1).
+
+O Ardour 6.9 do Ubuntu 22.04 abre o **VST3**. O **LV2** exige
+`boundedBlockLength` do host, recurso verificado com o Ardour 8.4.
 
 1. Feche o host e extraia a prévia. Copie a pasta inteira
    `Navalha 2.vst3` para `~/.vst3/` ou `Navalha 2.lv2` para `~/.lv2/`.
@@ -285,5 +291,5 @@ recente**. Em um pacote de outra máquina, consulte a versão mínima no
 5. Salve a **sessão do Ardour** para guardar o estado do plugin e os áudios
    incorporados de A/B. Reabra a sessão e confira as duas formas de onda.
 
-O [plano de distribuição](PLANO_DISTRIBUICAO_PLUGIN_WEB.md) registra os testes
-locais e a compatibilidade que falta confirmar para o release.
+O [plano de distribuição](PLANO_DISTRIBUICAO_PLUGIN_WEB.md) registra os
+testes de compatibilidade e os arquivos preparados para o release.

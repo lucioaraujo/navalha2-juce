@@ -128,11 +128,17 @@
 <pre><code>xattr -dr com.apple.quarantine "/Applications/Navalha 2.app"</code></pre></section>
 <section class="page-section"><h2>Linux</h2><ul><li><strong>Ubuntu 22.04+, Debian 12+, Mint 21+:</strong> doble clic en el <code>.deb</code>, o <code>sudo apt install ./navalha2_&lt;versión&gt;_x86_64.deb</code>.</li><li><strong>Otras distribuciones, AppImage:</strong> hazlo ejecutable (Propiedades → permitir ejecutar, o <code>chmod +x</code>) y ábrelo.</li><li><strong>Otras distribuciones, <code>.tar.gz</code>:</strong> descomprímelo y ejecuta <code>./install.sh</code>, que instala para tu usuario, sin root; <code>./install.sh --remove</code> lo deshace.</li></ul></section>
 <section class="page-section" id="plugins"><h2>Versión de prueba de plugins para Linux</h2>
-<p>Las versiones de prueba VST3 y LV2 son para Linux x86-64. Las descargas públicas están pendientes de las pruebas de compatibilidad. <a href="https://github.com/lucioaraujo/navalha2-juce/blob/a3d95e64abfbece73b50fa47ed775cd9610465ef/docs/PLANO_DISTRIBUICAO_PLUGIN_WEB.md#gerar-a-prévia-linux">Compilar la versión de prueba (guía en portugués)</a>.</p>
+<p>Versión de prueba para Linux x86-64 con glibc 2.35 o posterior. VST3 se probó con Ardour 6.9. LV2 se probó con Ardour 8.4 y requiere compatibilidad del anfitrión con boundedBlockLength.</p>
+<div class="page-downloads">
+  <a class="button button-primary" href="https://github.com/lucioaraujo/navalha2-juce/releases/download/plugins-linux-v0.2.2-preview.1/navalha2-0.2.2-preview-linux-x86_64-vst3.tar.gz">VST3 · .tar.gz</a>
+  <a class="button button-primary" href="https://github.com/lucioaraujo/navalha2-juce/releases/download/plugins-linux-v0.2.2-preview.1/navalha2-0.2.2-preview-linux-x86_64-lv2.tar.gz">LV2 · .tar.gz</a>
+  <a class="button" href="https://github.com/lucioaraujo/navalha2-juce/releases/download/plugins-linux-v0.2.2-preview.1/SHA256SUMS">SHA256SUMS</a>
+</div>
+<p><a href="https://github.com/lucioaraujo/navalha2-juce/releases/download/plugins-linux-v0.2.2-preview.1/navalha2-source.tar.gz">Código fuente de Navalha 2</a> · <a href="https://github.com/lucioaraujo/navalha2-juce/releases/download/plugins-linux-v0.2.2-preview.1/juce-9.0.3-source.tar.gz">Código fuente de JUCE 9.0.3</a> · <a href="https://github.com/lucioaraujo/navalha2-juce/releases/download/plugins-linux-v0.2.2-preview.1/build-info.txt">Información de compilación</a></p>
 <ol>
   <li>Cierra el anfitrión, descomprime el paquete y copia la carpeta completa del plugin en el destino de su formato. <code>Navalha 2.vst3</code> → <code>~/.vst3/</code> · <code>Navalha 2.lv2</code> → <code>~/.lv2/</code>.</li>
   <li>Vuelve a buscar plugins en Ardour o en tu DAW. Añade Navalha 2 a la pista y haz doble clic en el bloque del plugin para abrir el editor.</li>
-  <li>Carga un WAV, AIFF, FLAC, Ogg Vorbis o MP3 en A o B. Pulsa PLAY en Navalha. Conecta la salida principal del anfitrión a la salida estéreo y guarda la sesión para conservar las dos fuentes.</li>
+  <li>Carga un WAV, AIFF, FLAC, Ogg Vorbis o MP3 en A o B. Elige un patrón que use la fuente cargada y pulsa PLAY en Navalha. Conecta la salida principal del anfitrión a la salida estéreo y guarda la sesión para conservar las dos fuentes.</li>
 </ol></section>
 <section class="page-section" id="browser"><h2>Edición para navegador</h2>
 <p>La edición Pure Data/Web tiene sus propias instrucciones. <a href="https://github.com/lucioaraujo/navalha2-pd">Proyecto Pure Data/Web</a>.</p></section>

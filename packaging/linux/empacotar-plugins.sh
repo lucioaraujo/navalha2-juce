@@ -40,6 +40,46 @@ done
 stage=$(mktemp -d "$out/.navalha2.XXXXXX")
 trap 'rm -rf -- "$stage"' EXIT
 
+copy_juce_notices() {
+    local format=$1 licenses=$2
+    local codecs="$juce/modules/juce_audio_formats/codecs"
+    local graphics="$juce/modules/juce_graphics"
+    local sdk="$juce/modules/juce_audio_processors_headless/format_types"
+    cp -- "$juce/LICENSE.md" "$licenses/JUCE-LICENSE.md"
+    cp -- "$juce/modules/juce_core/zip/zlib/LICENSE" "$licenses/zlib-LICENSE.txt"
+    cp -- "$graphics/fonts/harfbuzz/COPYING" "$licenses/HarfBuzz-COPYING.txt"
+    cp -- "$graphics/unicode/sheenbidi/LICENSE" "$licenses/SheenBidi-LICENSE.txt"
+    cp -- "$graphics/image_formats/jpglib/README" "$licenses/IJG-README.txt"
+    cp -- "$graphics/image_formats/pnglib/LICENSE" "$licenses/libpng-LICENSE.txt"
+    if [[ $format == VST3 ]]; then
+        cp -- "$sdk/VST3_SDK/LICENSE.txt" "$licenses/VST3-SDK-LICENSE.txt"
+    else
+        cp -- "$sdk/LV2_SDK/lv2/COPYING" "$licenses/LV2-COPYING.txt"
+    fi
+    cp -- "$codecs/flac/Flac Licence.txt" "$licenses/"
+    if [[ -f "$codecs/oggvorbis/Ogg Vorbis Licence.txt" ]]; then
+        cp -- "$codecs/oggvorbis/Ogg Vorbis Licence.txt" "$licenses/"
+    else
+        cp -- "$codecs/ogg/COPYING" "$licenses/Ogg-COPYING.txt"
+        cp -- "$codecs/vorbis/COPYING" "$licenses/Vorbis-COPYING.txt"
+    fi
+    if [[ -d "$codecs/opus" ]]; then
+        cp -- "$codecs/opus/opus/COPYING" "$licenses/Opus-COPYING.txt"
+        cp -- "$codecs/opus/opusfile/COPYING" "$licenses/Opusfile-COPYING.txt"
+        cp -- "$codecs/opus/libopusenc/COPYING" "$licenses/Libopusenc-COPYING.txt"
+    fi
+    local mp3="$codecs/juce_MP3AudioFormat.cpp"
+    if grep -Fq 'IMPORTANT DISCLAIMER:' "$mp3"; then
+        sed -n '/IMPORTANT DISCLAIMER:/,/^[[:space:]]*\*\//{ /^[[:space:]]*\*\//d; p; }' \
+            "$mp3" > "$licenses/JUCE-MP3-NOTICE.txt"
+    fi
+    local webp="$graphics/image_formats/libwebp"
+    if [[ -d "$webp" ]]; then
+        cp -- "$webp/COPYING" "$licenses/WebP-COPYING.txt"
+        cp -- "$webp/PATENTS" "$licenses/WebP-PATENTS.txt"
+    fi
+}
+
 package() {
     local format=$1 bundle=$2 binary=$3 name=$4 folder glibc header
     folder="$stage/$name"
@@ -47,25 +87,7 @@ package() {
     cp -a -- "$release/$format/$bundle" "$folder/"
     cp -- "$root/LICENSE" "$root/LICENSE-AGPLv3.txt" "$root/AUTHORS.md" \
         "$root/CONTRIBUTORS.md" "$folder/licenses/"
-    cp -- "$juce/LICENSE.md" "$folder/licenses/JUCE-LICENSE.md"
-    local codecs="$juce/modules/juce_audio_formats/codecs"
-    cp -- "$codecs/flac/Flac Licence.txt" "$folder/licenses/"
-    if [[ -f "$codecs/oggvorbis/Ogg Vorbis Licence.txt" ]]; then
-        cp -- "$codecs/oggvorbis/Ogg Vorbis Licence.txt" "$folder/licenses/"
-    else
-        cp -- "$codecs/ogg/COPYING" "$folder/licenses/Ogg-COPYING.txt"
-        cp -- "$codecs/vorbis/COPYING" "$folder/licenses/Vorbis-COPYING.txt"
-    fi
-    if [[ -d "$codecs/opus" ]]; then
-        cp -- "$codecs/opus/opus/COPYING" "$folder/licenses/Opus-COPYING.txt"
-        cp -- "$codecs/opus/opusfile/COPYING" "$folder/licenses/Opusfile-COPYING.txt"
-        cp -- "$codecs/opus/libopusenc/COPYING" "$folder/licenses/Libopusenc-COPYING.txt"
-    fi
-    local webp="$juce/modules/juce_graphics/image_formats/libwebp"
-    if [[ -d "$webp" ]]; then
-        cp -- "$webp/COPYING" "$folder/licenses/WebP-COPYING.txt"
-        cp -- "$webp/PATENTS" "$folder/licenses/WebP-PATENTS.txt"
-    fi
+    copy_juce_notices "$format" "$folder/licenses"
     header=$(LC_ALL=C readelf --file-header "$folder/$bundle/$binary")
     if [[ $header != *'Advanced Micro Devices X86-64'* ]]; then
         echo "$bundle is not an x86-64 ELF module" >&2
@@ -80,14 +102,16 @@ package() {
     fi
     {
         printf 'Navalha 2 %s preview · %s · Linux x86-64\n\n' "$version" "$format"
-        printf 'This is a local evaluation build. The module requires glibc %s or newer.\n\n' "$glibc"
+        printf 'This preview requires glibc %s or newer.\n\n' "$glibc"
         if [[ $format == VST3 ]]; then
             printf 'Copy the entire %s directory to ~/.vst3/ and rescan in your host.\n' "$bundle"
         else
             printf 'Copy the entire %s directory to ~/.lv2/ and rescan in your host.\n' "$bundle"
+            printf 'LV2 requires boundedBlockLength. Ardour 8.4 was tested. For Ardour 6.9, use VST3.\n'
         fi
         printf 'Open Navalha 2, select a folder and load files into Source A and B.\n'
-        printf 'Select PLAY on the instrument. Connect the host master to your output.\n'
+        printf 'Choose a pattern that uses the loaded sources and select PLAY.\n'
+        printf 'Connect the host master to your stereo output and save the host session.\n'
         printf 'Supported sources: WAV, AIFF, FLAC, Ogg Vorbis and MP3.\n'
     } > "$folder/README.txt"
     tar -C "$stage" --owner=0 --group=0 -czf "$stage/$name.tar.gz" "$name"

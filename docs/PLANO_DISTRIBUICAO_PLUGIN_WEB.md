@@ -24,11 +24,13 @@ da sessão incorpora os WAVs dos bancos A/B. A biblioteca aceita também
 AIFF, FLAC, Ogg Vorbis e MP3, que entram no estado como WAV float de 32 bits.
 O projeto portátil conserva o limite de 256 MiB.
 
-Os pacotes locais exigem glibc 2.38. O release deve passar pela construção
-com teto glibc 2.35 e pela abertura em host nessa base antes de divulgar a
-mesma compatibilidade Linux dos pacotes standalone. O workflow de prévia
-tem disparo manual. Para encontrá-lo e executá-lo no GitHub, o arquivo
-precisa estar na branch padrão. [GitHub Actions](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/manually-run-a-workflow)
+Os pacotes candidatos verificados em
+`.local-build/jammy-compat.3CN3eD/qa/dist-verified/` exigem glibc 2.35.
+No Ubuntu 22.04, o VST3 passou pelo Ardour 6.9. O LV2 passou pelo teste
+de recursos em Ubuntu 22.04 e pela sessão de estado no Ardour 8.4.
+No Ardour 6.9, use o VST3. As páginas do site agora apontam para os pacotes
+e para as fontes correspondentes no pré-release
+`plugins-linux-v0.2.2-preview.1`.
 
 Instruções para instalar, carregar A/B e ligar o master do Ardour estão no
 [guia de instalação](INSTALLATION.md#prévia-dos-plugins-no-linux).
@@ -95,8 +97,8 @@ Registro da situação antes da implementação.
 | Alvo | Plataformas | Estado atual | Próxima validação |
 |---|---|---|---|
 | Standalone | Linux, Windows, macOS | release desktop existente e alvo Linux recompilado na branch | manter os instaladores e repetir a validação do standalone no próximo release |
-| VST3 | Linux | prévia com abertura, reprodução e estado A/B testados no Ardour 8.4 | janela estreita e execução do pacote na base glibc 2.35 |
-| LV2 | Linux | prévia com descoberta, instanciação e estado A/B confirmados via `ardour8-lua` | editor, reprodução completa no host e pacote na base glibc 2.35 |
+| VST3 | Linux | prévia com reprodução no Ardour 8.4 e abertura e estado A/B em Ubuntu 22.04 com Ardour 6.9 | janela estreita e publicação do pacote |
+| LV2 | Linux | pacote glibc 2.35 com abertura e estado A/B testados em Ubuntu 22.04 e no Ardour 8.4 local | editor, reprodução pelo dispositivo no host e publicação do pacote |
 | VST3, AU | Windows, macOS | alvos declarados no CMake conforme o sistema | compilar em cada plataforma e abrir em host local antes de anunciar suporte |
 | Web | navegador | a linhagem PD/Web existe como projeto próprio | definir um protótipo JUCE/WebAssembly e avaliar importação, áudio e persistência |
 
@@ -407,7 +409,48 @@ respeitando permissões de áudio e arquivos do navegador.
   As checagens do gerador e de SEO passaram. O Chrome abriu as duas âncoras
   de distribuição a 390 e 1.280 px em EN, PT, FR e ES. As capturas em
   português ficaram em `.local-build/site-audit.KJGboX/`.
-- A atualização do site fica na branch de distribuição para revisão. O
-  deploy público usa `main`. Os links de download para VST3/LV2 entram
-  quando os pacotes, checksums e fontes estiverem publicados, após
-  validar o build com teto de glibc 2.35 e a abertura no host nessa base.
+- O site separa os downloads VST3 e LV2, lista SHA256SUMS e oferece as
+  fontes do Navalha 2 e do JUCE 9.0.3. As páginas de instalação nas quatro
+  línguas mostram a compatibilidade testada com Ardour 6.9 e 8.4.
+
+### Candidato Linux em Ubuntu 22.04.5 — 4 de dezembro de 2026
+
+- Ubuntu Base oficial x86-64, verificado por assinatura e SHA-256, em um
+  sistema de arquivos isolado por Bubblewrap. O build Release usou as
+  fontes de `c9dfe50`, JUCE 9.0.3 em `be29c81`, GCC 11.4 e CMake 3.22.
+  Configuração e compilação em série de `Navalha2Plugin_VST3` e
+  `Navalha2Plugin_LV2`. A instalação foi retomada dos arquivos em cache
+  após o limite de tempo, com o grupo da pasta de fontes ajustado apenas
+  no ambiente de teste. A compilação terminou com cerca de 20 GiB de
+  memória disponíveis e sem usar swap.
+- Os dois módulos extraídos passaram pelo teto glibc 2.35, pelos exames de
+  símbolos e por `ldd -r` dentro do Ubuntu. Um teste do motor na mesma base
+  importou WAV/WAVE, AIFF, FLAC, Ogg Vorbis e MP3 mono e estéreo, tocou as
+  fontes restauradas A/B no renderizador offline e conferiu a integridade
+  dos arquivos originais.
+- No `ardour6-lua` do Ubuntu, o VST3 passou pela varredura, abertura,
+  salvamento e reabertura da sessão. Os WAVs incorporados de A (MP3) e B
+  (Ogg Vorbis) permaneceram idênticos byte a byte.
+- O Ardour 6.9 cataloga o LV2, mas omite `boundedBlockLength` ao abrir a
+  instância. O wrapper JUCE exige o recurso. O teste em Jammy confirmou a
+  recusa sem ele e, com ele, abertura, processamento de blocos e
+  restauração e salvamento de A/B com WAVs idênticos. O mesmo módulo
+  extraído do pacote passou pelo teste via `ardour8-lua` 8.4 no Linux Mint
+  local. [Ardour 6.9](https://github.com/Ardour/ardour/blob/6.9/libs/ardour/lv2_plugin.cc#L447-L475)
+  [Ardour 8.4](https://github.com/Ardour/ardour/blob/8.4/libs/ardour/lv2_plugin.cc#L502-L533)
+- O empacotador inclui os avisos dos SDKs VST3 e LV2, das bibliotecas
+  incorporadas e, quando presente, o aviso de MP3 da versão de JUCE usada.
+  A receita foi conferida com pacotes JUCE 8.0.13 e 9.0.3. As páginas de
+  instalação em EN, PT, FR e ES e o guia do repositório registram qual
+  formato usar no Ardour 6.9 e o teste com Ardour 8.4.
+- Os arquivos para publicação ficam em
+  `.local-build/jammy-compat.3CN3eD/qa/dist-verified/`. O diretório contém
+  os dois pacotes, as fontes correspondentes do Navalha 2 e do JUCE, o
+  patch de empacotamento e documentação, `build-info.txt` e `SHA256SUMS`.
+  Os logs de compilação e das checagens ficaram no diretório de trabalho
+  `.local-build/jammy-compat.3CN3eD/`.
+- Retomada: publicar os arquivos como pré-release Linux com uma tag fora
+  do padrão `v*` do workflow desktop. Após conferir os links públicos,
+  vinculá-los nas quatro páginas de instalação e publicar pelo fluxo de
+  `main`. A validação gráfica do LV2 e a escuta dos binários Jammy pelo
+  dispositivo do host permanecem pendentes.
