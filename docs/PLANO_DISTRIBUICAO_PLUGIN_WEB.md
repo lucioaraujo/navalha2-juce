@@ -651,3 +651,20 @@ respeitando permissões de áudio e arquivos do navegador.
   sessão host com fontes A/B e estado salvo/restaurado; atualizar a página
   pública; então avançar pelas validações humanas, externas e de hardware que
   não podem ser substituídas por testes sintéticos.
+
+### Resultado do pluginval após corrigir o manifesto — 5 de dezembro de 2026
+
+- O run [47558665376](https://github.com/lucioaraujo/navalha2-juce/actions/runs/47558665376)
+  confirmou que a divergência de CIDs do manifesto foi corrigida: o pluginval
+  encontrou e abriu o VST3 em macOS e Windows, abriu os editores e concluiu os
+  testes de processamento, estado, automação e buses. Os dois jobs falharam
+  somente no `vst3 validator`, que apontou `Programlist 000->Program 000: has
+  no name`. O wrapper JUCE apresentava um único programa sem nome.
+- `NavalhaPluginProcessor::getProgramName()` agora retorna `Default`, nome
+  explícito para o programa padrão sem alterar o estado de sessão A/B. O alvo
+  `Navalha2Plugin_VST3` compilou localmente em Release com sucesso. Esse
+  diretório de build usa JUCE 8.0.13; a compilação e a validação de distribuição
+  em JUCE 9.0.3 dependem da próxima execução CI.
+- Próximo passo: executar pluginval novamente em Windows/macOS. Se os gates
+  passarem, testar o bundle corrigido em host e revisar o fluxo de estado; só
+  então preparar os previews desktop.
