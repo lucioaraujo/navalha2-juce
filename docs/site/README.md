@@ -16,12 +16,14 @@ Then open `http://127.0.0.1:8080/docs/site/`.
 
 ## Public status — 5 December 2026
 
-The site is deployed at <https://navalha2.arquiviagem.net/>. It currently
-offers the v0.2.2 standalone for Windows/macOS/Linux, the Linux VST3/LV2
-preview, and the newly published desktop plug-in preview release
-`plugins-desktop-v0.2.2-preview.2` (Windows x64 VST3; macOS Universal 2
-VST3/AU). The desktop plug-in links are being added to the four installation
-routes in the current branch; deploy those page changes after review.
+The site is deployed at <https://navalha2.arquiviagem.net/>. It offers the
+v0.2.2 standalone for Windows/macOS/Linux, the Linux VST3/LV2 preview, and the
+desktop plug-in preview release `plugins-desktop-v0.2.2-preview.2` (Windows
+x64 VST3; macOS Universal 2 VST3/AU). The four installation routes link the
+available packages. Deployment run
+[47576636523](https://github.com/lucioaraujo/navalha2-juce/actions/runs/47576636523)
+passed, and the English, Portuguese, French and Spanish home, tutorial and
+installation routes were checked live.
 
 Remaining editorial/site review:
 

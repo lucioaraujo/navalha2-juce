@@ -32,7 +32,7 @@ de recursos em Ubuntu 22.04 e pela sessão de estado no Ardour 8.4.
 No Ardour 6.9, use o VST3. A pré-release desktop
 `plugins-desktop-v0.2.2-preview.2` contém os pacotes recém-validados e já está
 ligada às páginas de instalação EN/PT/FR/ES nesta branch; o deploy das páginas
-atualizadas ainda está pendente. Windows VST3 e macOS VST3/AU passaram pelos
+atualizadas já concluiu. Windows VST3 e macOS VST3/AU passaram pelos
 validadores automatizados; a abertura, reprodução e
 round-trip de estado A/B em DAWs nativas Windows/macOS ainda não foram
 confirmados. A prévia Linux segue disponível separadamente.
@@ -104,7 +104,7 @@ Registro da situação antes da implementação.
 | Standalone | Linux, Windows, macOS | release desktop existente e alvo Linux recompilado na branch | manter os instaladores e repetir a validação do standalone no próximo release |
 | VST3 | Linux | prévia com reprodução no Ardour 8.4 e abertura e estado A/B em Ubuntu 22.04 com Ardour 6.9 | janela estreita e publicação do pacote |
 | LV2 | Linux | pacote glibc 2.35 com abertura e estado A/B testados em Ubuntu 22.04 e no Ardour 8.4 local | editor, reprodução pelo dispositivo no host e publicação do pacote |
-| VST3, AU | Windows, macOS | pré-release `plugins-desktop-v0.2.2-preview.2` publicada; links adicionados ao site nesta branch, aguardando deploy; CI 47573698637 passou nos gates automatizados | validar abrir, reproduzir e salvar/restaurar fontes A/B em DAWs nativas Windows/macOS |
+| VST3, AU | Windows, macOS | pré-release `plugins-desktop-v0.2.2-preview.2` publicada e ligada ao site; CI 47573698637 passou nos gates automatizados | validar abrir, reproduzir e salvar/restaurar fontes A/B em DAWs nativas Windows/macOS |
 | Web | navegador | a linhagem PD/Web existe como projeto próprio | definir um protótipo JUCE/WebAssembly e avaliar importação, áudio e persistência |
 
 VST3 é o primeiro protótipo por poder exercitar a fronteira de plugin em mais
@@ -826,7 +826,21 @@ respeitando permissões de áudio e arquivos do navegador.
   homepage foram atualizados para expor downloads Windows/macOS e Linux. O
   `docs/INSTALLATION.md` aponta para a pré-release atual e separa os gates CI da
   validação manual em DAW.
-- Estado: as mudanças das páginas ainda não estão publicadas. Depois de revisar
-  links, âncoras e os quatro idiomas, integrar e conferir HTTP 200 dos novos
-  downloads no site. A validação em DAW nativa Windows/macOS e a audição manual
-  do PAN no Ardour seguem pendentes.
+- Estado naquele ponto: as páginas ainda não estavam publicadas; a publicação
+  e verificação ao vivo foram concluídas na etapa seguinte.
+
+### Deploy dos downloads desktop — 5 de dezembro de 2026
+
+- PR #3 foi integrado em `main` pelo squash commit `8c883df`. O deploy Pages
+  [47576636523](https://github.com/lucioaraujo/navalha2-juce/actions/runs/47576636523)
+  concluiu com sucesso (build e deploy).
+- Baixadas com HTTP 200 as páginas de instalação, tutorial e homepage EN/PT/FR/ES,
+  além do sitemap público. As quatro páginas de instalação contêm os links dos
+  formatos da pré-release `.preview.2`; os quatro tutoriais e homepages levam às
+  âncoras correspondentes. A home apresenta downloads desktop e plugins por SO.
+- Uma busca nos HTMLs publicados não encontrou `IN VALIDATION`, `NEXT`, a antiga
+  âncora ou o relatório histórico. Os downloads diretos de Windows VST3, macOS
+  VST3/AU e `SHA256SUMS` completaram com HTTP 200 após o redirecionamento do GitHub.
+- O deploy dos links desktop está completo. Permanecem a validação de host
+  Windows/macOS (abrir, reproduzir e salvar/restaurar fontes A/B) e a audição
+  manual do PAN no Ardour; a validação automatizada atual não cobre esses usos.
