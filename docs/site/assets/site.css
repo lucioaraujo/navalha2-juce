@@ -271,6 +271,7 @@ h3 { font-size: .9rem; letter-spacing: .04em; text-transform: uppercase; }
 .evidence strong { color: var(--yellow); }
 
 .status-columns { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-left: 230px; }
+.implemented-features { grid-template-columns: minmax(0, 1fr); }
 .status-columns article { padding: 25px; border: 1px solid var(--line); background: var(--panel); }
 .status-columns ul { padding-left: 18px; color: var(--steel); font-size: .84rem; }
 .status-columns li { margin: 10px 0; }

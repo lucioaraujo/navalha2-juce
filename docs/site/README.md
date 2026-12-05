@@ -82,8 +82,13 @@ After propagation, enable HTTPS in GitHub Pages. The Actions deployment does
 not require a `CNAME` file in this repository; GitHub stores the custom-domain
 setting.
 
-The page deliberately describes the JUCE application as a migration in
-validation and preserves PD/web v0.28.1 as the functional reference.
+The public product pages describe implemented capabilities and available
+downloads only. Development status, validation records and future work belong
+in the repository's internal documentation, not the public feature overview.
+The historical `relatorio-migracao.html` remains in the source checkout for
+provenance, is marked `noindex`, and is excluded from the deployed artifact and
+sitemap because it contains superseded review states. PD/web v0.28.1 remains
+linked as a related instrument and historical reference.
 
 ## Search and sharing metadata — `seo.py`
 

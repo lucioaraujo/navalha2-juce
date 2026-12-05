@@ -34,8 +34,14 @@ ganho para “vencer” a comparação. O ganho base da pré-escuta continua em 
 ORIGINAL e MASTER começam do início a cada acionamento, como na referência
 Web, e o status mostra a atenuação aplicada.
 
-A medição continua sendo a estimativa interna histórica, não ITU-R BS.1770/EBU
-R128 certificada. O resultado deve ser conferido por medição externa e escuta.
+Atualização de 18/08/2026: `MasteringAnalysis` implementa K-weighting e gating
+integrado ITU-R BS.1770-4. O campo e a interface continuam chamados de
+estimativa porque ainda não houve cross-check com fixtures externas nem
+reanálise do WAV depois da codificação. Além disso, a análise de loudness é
+limitada ao trecho contíguo de até 1.500.000 frames a partir do início (por
+exemplo, 31,25 s em 48 kHz); portanto não representa o loudness integrado de
+uma faixa longa inteira. O resultado deve ser conferido por medição externa e
+escuta antes de uso como master final.
 
 ## Segurança da audição
 

@@ -60,6 +60,11 @@ bool approximately(double left, double right)
     return std::abs(left - right) < 1.0e-12;
 }
 
+bool approximatelyFloat(float left, float right)
+{
+    return std::abs(left - right) < 1.0e-6F;
+}
+
 double measureTruePeak(const std::vector<float>& signal)
 {
     navalha::TruePeakDetector detector;
@@ -727,13 +732,29 @@ int main()
 
     channel.reset(1.0F, 1.0F, 1.0F);
     stereo = channel.process({0.75F, -0.25F});
-    require(approximately(stereo.left, 0.0) && approximately(stereo.right, -0.25),
-            "Full right pan must silence the left output without boosting the right");
+    require(approximately(stereo.left, 0.0) && approximately(stereo.right, 0.5),
+            "Full right stereo pan must sum both source channels on the right");
 
     channel.reset(1.0F, -1.0F, 1.0F);
     stereo = channel.process({0.75F, -0.25F});
-    require(approximately(stereo.left, 0.75) && approximately(stereo.right, 0.0),
-            "Full left pan must silence the right output without boosting the left");
+    require(approximately(stereo.left, 0.5) && approximately(stereo.right, 0.0),
+            "Full left stereo pan must sum both source channels on the left");
+
+    channel.reset(1.0F, -0.5F, 1.0F);
+    stereo = channel.process({0.75F, -0.25F});
+    require(approximatelyFloat(
+                stereo.left, 0.75F - 0.25F * std::sqrt(0.5F))
+                && approximatelyFloat(
+                    stereo.right, -0.25F * std::sqrt(0.5F)),
+            "Left stereo pan must follow the equal-power crossfeed curve");
+
+    channel.reset(1.0F, 0.5F, 1.0F);
+    stereo = channel.process({0.75F, -0.25F});
+    require(approximatelyFloat(
+                stereo.left, 0.75F * std::sqrt(0.5F))
+                && approximatelyFloat(
+                    stereo.right, -0.25F + 0.75F * std::sqrt(0.5F)),
+            "Right stereo pan must follow the equal-power crossfeed curve");
 
     channel.reset();
     channel.setParameters(0.0F, 0.0F, 1.0F);

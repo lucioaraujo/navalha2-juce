@@ -61,6 +61,28 @@ jobs:
           $bad = $deps | Select-String -Pattern 'VCRUNTIME|MSVCP|api-ms-win-crt'
           if ($bad) { throw "VST3 depends on dynamic Visual C++ runtime: $bad" }
 
+      - name: Validate VST3 with pluginval 2.0.0-beta3
+        shell: pwsh
+        run: |
+          $url = 'https://github.com/Tracktion/pluginval/releases/download/v2.0.0-beta3/pluginval_Windows.zip'
+          Invoke-WebRequest -Uri $url -OutFile pluginval_Windows.zip
+          $expected = 'da158e918b60430c6a5223cd99cc2e746bda604e583258c400898caf4e95c523'
+          $actual = (Get-FileHash pluginval_Windows.zip -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($actual -ne $expected) { throw "pluginval SHA-256 mismatch: $actual" }
+          Expand-Archive -Path pluginval_Windows.zip -DestinationPath pluginval-tool
+          $validator = Join-Path (Resolve-Path pluginval-tool) 'pluginval.exe'
+          $bundle = Join-Path (Resolve-Path build) 'src/app/Navalha2Plugin_artefacts/Release/VST3/Navalha 2.vst3'
+          if (-not (Test-Path -LiteralPath $bundle -PathType Container)) { throw "VST3 bundle not found: $bundle" }
+          $arguments = 'validate --strictness-level 5 "{0}"' -f $bundle
+          $stdout = Join-Path $env:RUNNER_TEMP 'pluginval.stdout.log'
+          $stderr = Join-Path $env:RUNNER_TEMP 'pluginval.stderr.log'
+          $validation = Start-Process -FilePath $validator -ArgumentList $arguments `
+            -RedirectStandardOutput $stdout -RedirectStandardError $stderr `
+            -NoNewWindow -Wait -PassThru
+          if (Test-Path $stdout) { Get-Content $stdout }
+          if (Test-Path $stderr) { Get-Content $stderr }
+          if ($validation.ExitCode -ne 0) { throw "pluginval failed with exit code $($validation.ExitCode)" }
+
       - name: Package VST3 and source archives
         run: >
           python packaging/plugins/package_plugins.py
@@ -145,6 +167,31 @@ jobs:
               [[ "$minos" == 11.* ]] || { echo "::error::arm64 target must be macOS 11, got $minos"; exit 1; }
             fi
           done
+
+      - name: Register AU component for validation
+        shell: bash
+        run: |
+          set -euo pipefail
+          component='build/src/app/Navalha2Plugin_artefacts/Release/AU/Navalha 2.component'
+          destination="$HOME/Library/Audio/Plug-Ins/Components/Navalha 2.component"
+          test -d "$component"
+          mkdir -p "$(dirname "$destination")"
+          ditto "$component" "$destination"
+          killall -9 AudioComponentRegistrar || true
+          xcrun auval -v augn Nvl2 Nv2a
+
+      - name: Validate VST3 and AU with pluginval 2.0.0-beta3
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail --location --silent --show-error \
+            https://github.com/Tracktion/pluginval/releases/download/v2.0.0-beta3/pluginval_macOS.zip \
+            --output pluginval_macOS.zip
+          echo 'd13c260110e9a1d375e9130e79d20439dcdc9f7d0cfcad74a29197dd78d84ac3  pluginval_macOS.zip' | shasum --check --status
+          ditto -x -k pluginval_macOS.zip pluginval-tool
+          validator=pluginval-tool/pluginval.app/Contents/MacOS/pluginval
+          "$validator" validate --strictness-level 5 'build/src/app/Navalha2Plugin_artefacts/Release/VST3/Navalha 2.vst3'
+          "$validator" validate --strictness-level 5 "$HOME/Library/Audio/Plug-Ins/Components/Navalha 2.component"
 
       - name: Package VST3, AU, and source archives
         run: >

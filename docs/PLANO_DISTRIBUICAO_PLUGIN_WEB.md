@@ -10,12 +10,13 @@ funcional existente. A branch de trabalho parte de `origin/main` em
 
 ## Ponto de retomada
 
-A branch `navalha2-plugin-distribution` tem uma prévia Linux x86-64 em VST3
-e LV2. O VST3 foi aberto no Ardour 8.4 com o layout Arcade do standalone,
-duas fontes restauradas, reprodução, roteamento do master e escuta física
-confirmada pelo autor. O LV2 foi instanciado e teve o estado A/B salvo e
-restaurado em sessões de teste via `ardour8-lua`. Sua interface gráfica e
-saída pelo dispositivo do Ardour continuam por verificar.
+A branch `navalha2-plugin-distribution`, baseada em `origin/main`, contém a
+prévia Linux x86-64 em VST3/LV2 e os alvos de pacote desktop Windows/macOS. O
+VST3 Linux foi aberto no Ardour 8.4 com o layout Arcade do standalone, duas
+fontes restauradas, reprodução, roteamento do master e escuta física
+confirmada pelo autor. O LV2 foi instanciado e teve estado A/B salvo e
+restaurado em sessões de teste via `ardour8-lua`; a interface gráfica LV2 e a
+saída pelo dispositivo do Ardour ainda não foram verificadas.
 
 O plugin recebe o callback do host e entrega duas saídas de áudio. Nesta
 prévia, o transporte é operado pelo PLAY do Navalha. A sincronização de
@@ -28,9 +29,12 @@ Os pacotes candidatos verificados em
 `.local-build/jammy-compat.3CN3eD/qa/dist-verified/` exigem glibc 2.35.
 No Ubuntu 22.04, o VST3 passou pelo Ardour 6.9. O LV2 passou pelo teste
 de recursos em Ubuntu 22.04 e pela sessão de estado no Ardour 8.4.
-No Ardour 6.9, use o VST3. As páginas do site agora apontam para os pacotes
-e para as fontes correspondentes no pré-release
-`plugins-linux-v0.2.2-preview.1`.
+No Ardour 6.9, use o VST3. A release desktop anterior permanece uma prévia; os
+links Windows/macOS foram retirados das páginas públicas depois de falhas de
+validação. A execução mais recente passou nos validadores e publicou novos
+artifacts de CI, mas esses artifacts ainda não foram promovidos a uma release
+estável para download. As páginas públicas devem apresentar apenas capacidades
+implementadas e downloads efetivamente oferecidos.
 
 Instruções para instalar, carregar A/B e ligar o master do Ardour estão no
 [guia de instalação](INSTALLATION.md#prévia-dos-plugins-no-linux).
@@ -99,7 +103,7 @@ Registro da situação antes da implementação.
 | Standalone | Linux, Windows, macOS | release desktop existente e alvo Linux recompilado na branch | manter os instaladores e repetir a validação do standalone no próximo release |
 | VST3 | Linux | prévia com reprodução no Ardour 8.4 e abertura e estado A/B em Ubuntu 22.04 com Ardour 6.9 | janela estreita e publicação do pacote |
 | LV2 | Linux | pacote glibc 2.35 com abertura e estado A/B testados em Ubuntu 22.04 e no Ardour 8.4 local | editor, reprodução pelo dispositivo no host e publicação do pacote |
-| VST3, AU | Windows, macOS | alvos declarados no CMake conforme o sistema | compilar em cada plataforma e abrir em host local antes de anunciar suporte |
+| VST3, AU | Windows, macOS | CI 47573698637 passou em build, pluginval, `auval`, validação de bundles e empacotamento; artifacts enviados, ainda sem promoção a release | validar em DAW nativa Windows/macOS e então decidir a publicação dos pacotes e atualização do site |
 | Web | navegador | a linhagem PD/Web existe como projeto próprio | definir um protótipo JUCE/WebAssembly e avaliar importação, áudio e persistência |
 
 VST3 é o primeiro protótipo por poder exercitar a fronteira de plugin em mais
@@ -543,3 +547,240 @@ respeitando permissões de áudio e arquivos do navegador.
 - Pendência de release: validar varredura, reprodução e round-trip de estado A/B
   num host Windows e num host macOS; manter a release como prévia até esses
   testes.
+
+### Validação automatizada adicional — pluginval
+
+- O run [47439269581](https://github.com/lucioaraujo/navalha2-juce/actions/runs/47439269581)
+  compilou Windows x64 VST3 e macOS Universal 2 VST3/AU; as verificações de
+  runtime estático, arquitetura, deployment target e assinatura passaram. A
+  etapa `pluginval` 1.0.4 falhou ao instanciar os dois bundles VST3
+  (Windows e macOS: `Unable to load VST-3 plug-in file`; o job macOS parou antes
+  de validar AU). O plugin foi descoberto e identificado como Navalha 2 v0.2.2,
+  mas não criado pelo host de teste. Portanto, esses resultados não demonstram
+  incompatibilidade de áudio nem validação bem-sucedida.
+- Diagnóstico: `pluginval` 1.0.4 foi construído com JUCE 8.0.3, enquanto os
+  plugins são compilados com JUCE 9.0.3. O [release oficial v2.0.0-beta3](https://github.com/Tracktion/pluginval/releases/tag/v2.0.0-beta3)
+  usa JUCE 9.0.3 e mantém suporte headless a VST3/AU; a hipótese é que a
+  diferença de versão tenha causado a falha de carregamento, mas isso só será
+  confirmado se a nova execução conseguir abrir os bundles. A beta é
+  pré-release; foi escolhida para alinhar a versão do host de validação à do
+  plugin, não como dependência do produto distribuído.
+- O workflow foi atualizado para `pluginval validate --strictness-level 5`
+  com o beta3 e hashes verificados localmente nos arquivos oficiais: Windows
+  `da158e918b60430c6a5223cd99cc2e746bda604e583258c400898caf4e95c523`;
+  macOS `d13c260110e9a1d375e9130e79d20439dcdc9f7d0cfcad74a29197dd78d84ac3`.
+  O nível 5 é indicado pelo projeto como nível inicial para compatibilidade de
+  host; no AU o validator também executa `auval`. Mesmo se passar, isso não
+  substitui abertura, reprodução e round-trip de estado A/B em DAW real.
+- Próximo passo: repetir uma execução manual após publicar a correção do
+  workflow na branch e avaliar logs e relatórios. Manter a pré-release atual
+  sem alegar validação do host enquanto isso; Windows/macOS ainda precisam de
+  teste em DAW nativa.
+
+### Retomada — 5 de dezembro de 2026
+
+- Commit `596b0e2` foi enviado à branch `navalha2-plugin-distribution`. O run
+  [47550821852](https://github.com/lucioaraujo/navalha2-juce/actions/runs/47550821852)
+  compilou Windows x64 VST3 e macOS Universal 2 VST3/AU. As verificações do
+  runtime estático Windows, arquitetura, deployment target e assinatura ad hoc
+  macOS passaram. Porém `pluginval` 2.0.0-beta3 encontrou os bundles VST3 e
+  falhou em abri-los nos dois sistemas (`Unable to load VST-3 plug-in file`,
+  cold e warm). A validação AU foi interrompida antes de iniciar. Como os passos
+  seguintes só rodam após validação bem-sucedida, nenhum pacote foi montado nem
+  enviado como artifact neste run. A troca de versão do validator não resolveu
+  a falha; a causa ainda está aberta.
+- Revisão do site ao vivo em 5 dez. nas rotas EN, PT, FR e ES confirmou que os
+  seis itens de validação e os três próximos passos aparecem em todas as
+  versões. O estado publicado está coerente com as evidências locais: soak de
+  10 min sintético não equivale a performance humana prolongada; o cross-check
+  FFmpeg usa fixtures matemáticas locais e não os WAVs oficiais EBU; reconnect
+  automático é testado no modelo de callbacks, mas desconexão física/xrun
+  continuam sem ensaio; TRACK/ALBUM têm implementação e testes, mas a aceitação
+  auditiva e o perfil de qualidade seguem abertos; existe um screenshot limpo,
+  não uma galeria final. A tradução da página está disponível nos quatro
+  idiomas, enquanto a localização completa da interface nativa permanece
+  parcial; não há ainda console de performance.
+- A revisão de idioma encontrou duas traduções ambíguas de “Future performance
+  console research” (FR e ES). A fonte `docs/site/assets/site-locales.js` foi
+  corrigida e as páginas `fr/index.html` e `es/index.html` foram regeneradas;
+  `gerar_idiomas.py --check` passou. A página pública ainda contém os textos
+  anteriores, pois não foi feito deploy.
+- Foi identificada uma inconsistência documental: `MasteringAnalysis` já
+  implementa K-weighting/gating BS.1770-4, mas ainda não passou por fixtures
+  externas nem reanálise do WAV codificado; a medição também é limitada aos
+  primeiros 1.500.000 frames contíguos. `MASTER_AB_MATCHING_v0.1.0.md` e
+  `DITHER_TPDF.md` foram corrigidos para separar algoritmo implementado de
+  validação externa e para registrar o limite de duração.
+- Alterados neste passe: `docs/MASTER_AB_MATCHING_v0.1.0.md`,
+  `docs/DITHER_TPDF.md`, `docs/site/assets/site-locales.js`, as páginas FR/ES
+  geradas e este plano. As páginas publicadas não foram alteradas. Não houve
+  segunda execução de CI. O teste em DAW nativa Windows/macOS também continua
+  pendente.
+- Próximo passo: investigar por que o processor JUCE não pode ser instanciado
+  pelo host de validação em Windows/macOS; preservar como falha, sem declarar
+  compatibilidade ou publicar novo pacote, até haver evidência de abertura e
+  validação bem-sucedidas.
+
+### Correção provável do manifesto VST3 e revisão do site — 5 de dezembro de 2026
+
+- Causa identificada no JUCE 9.0.3: `juce_add_plugin` gera `moduleinfo.json`
+  com um helper separado, que lê as definições do alvo compartilhado
+  `Navalha2Plugin`. `JUCE_VST3_CAN_REPLACE_VST2=0` estava somente no alvo
+  específico `Navalha2Plugin_VST3`; o helper, sem a definição compartilhada,
+  usava o padrão `1`. Assim, os CIDs do manifesto divergiam dos CIDs que o
+  módulo VST3 exportava, impedindo sua instanciação em hosts JUCE.
+- A definição foi movida para `Navalha2Plugin`, que alimenta tanto o módulo
+  quanto o helper. Build local Release do alvo `Navalha2Plugin_VST3` concluiu
+  com sucesso (48 passos); `shared_defs_Release.txt` contém o valor `0` e o
+  `moduleinfo.json` resultante usa os CIDs JUCE `ABCDEF01…`, correspondentes à
+  configuração sem substituição VST2. O alvo LV2 também foi religado. Os dois
+  módulos são ELF x86-64 e `ldd -r` não reporta dependências ou símbolos
+  ausentes. Ardour 8.4 está disponível localmente; a abertura interativa do
+  scanner VST3 do Ardour encontrou `Navalha 2` no novo bundle usando cache
+  isolado. A tentativa de round-trip com `ardour8-lua` falhou antes de criar a
+  sessão (`create_session`/`load_session` sem taxa de amostragem); ela não
+  valida nem invalida o plugin. Falta repetir pluginval nos runners Windows/
+  macOS e concluir a validação de sessão em host após essa correção.
+- A página pública agora descreve recursos já implementados e a distribuição
+  Linux. Foram removidas as colunas de validação/próximos passos e as
+  referências a testes futuros. As páginas de instalação EN/PT/FR/ES deixam de
+  oferecer os bundles desktop VST3/AU que falharam ao abrir no pluginval; a
+  prévia Linux testada no Ardour permanece. O tópico de pesquisa de console de
+  performance continua somente nesta documentação interna como tarefa futura.
+- `gerar_idiomas.py`, `seo.py` e `gerar_idiomas.py --check` foram executados;
+  as versões PT/FR/ES estão sincronizadas com a fonte inglesa. `git diff
+  --check` passou. A página publicada ainda não foi atualizada; o deploy ocorre
+  após integrar esta alteração à `main`.
+- Próximos passos: repetir pluginval em Windows/macOS; se passar, validar uma
+  sessão host com fontes A/B e estado salvo/restaurado; atualizar a página
+  pública; então avançar pelas validações humanas, externas e de hardware que
+  não podem ser substituídas por testes sintéticos.
+
+### Resultado do pluginval após corrigir o manifesto — 5 de dezembro de 2026
+
+- O run [47558665376](https://github.com/lucioaraujo/navalha2-juce/actions/runs/47558665376)
+  confirmou que a divergência de CIDs do manifesto foi corrigida: o pluginval
+  encontrou e abriu o VST3 em macOS e Windows, abriu os editores e concluiu os
+  testes de processamento, estado, automação e buses. Os dois jobs falharam
+  somente no `vst3 validator`, que apontou `Programlist 000->Program 000: has
+  no name`. O wrapper JUCE apresentava um único programa sem nome.
+- `NavalhaPluginProcessor::getProgramName()` agora retorna `Default`, nome
+  explícito para o programa padrão sem alterar o estado de sessão A/B. O alvo
+  `Navalha2Plugin_VST3` compilou localmente em Release com sucesso. Esse
+  diretório de build usa JUCE 8.0.13; a compilação e a validação de distribuição
+  em JUCE 9.0.3 dependem da próxima execução CI.
+- Próximo passo: executar pluginval novamente em Windows/macOS. Se os gates
+  passarem, testar o bundle corrigido em host e revisar o fluxo de estado; só
+  então preparar os previews desktop.
+
+### Diagnóstico dos gates VST3/AU — 5 de dezembro de 2026
+
+- O run [47559995431](https://github.com/lucioaraujo/navalha2-juce/actions/runs/47559995431)
+  confirmou que o VST3 Windows passou a validação interna e o `vst3 validator`
+  (`SUCCESS`, código 0), inclusive com programa nomeado. O job ainda falhou
+  depois disso: o wrapper PowerShell recebeu `$LASTEXITCODE` vazio e tratou o
+  valor como falha. A checagem foi trocada para `Start-Process -Wait -PassThru`
+  e compara o `ExitCode` explícito; validar no próximo CI.
+- No macOS, o VST3 passou. O AU foi entregue ao pluginval pelo caminho do build,
+  mas o Audio Unit Component Manager não o havia registrado no sistema, então
+  o pluginval reportou `No types found`. O workflow agora copia o bundle para
+  `~/Library/Audio/Plug-Ins/Components`, reinicia o `AudioComponentRegistrar`
+  antes do `auval`. Isso revelou uma incompatibilidade de tipo: `aumu`
+  (MusicDevice) obriga a unidade a aceitar eventos MIDI, mas o Navalha é um
+  instrumento sequenciado internamente e não implementa entrada MIDI. O alvo
+  AU agora declara tipo Generator (`augn`), mantendo VST3 na categoria
+  Instrument; o `auval` passou a usar `augn Nvl2 Nv2a`. Confirmar a seleção de
+  tipo no próximo runner; não há ainda pacote AU publicado.
+- Próximo passo: revisar os dois jobs após a mudança do workflow. Só montar os
+  artifacts quando os gates Windows VST3, macOS VST3 e AU passarem.
+- A configuração local foi ajustada com `AU_MAIN_TYPE
+  kAudioUnitType_Generator` dentro de `juce_add_plugin`, que é o ponto em que
+  JUCE consome essa opção. A tentativa de religar `Navalha2Plugin_VST3` foi
+  encerrada com código 143 enquanto compilava `juce_graphics_Harfbuzz.cpp`;
+  portanto, essa tentativa não valida a nova configuração. O `auval augn`, o
+  pluginval AU e os pacotes seguem pendentes do próximo CI.
+
+### Revisão do PAN estéreo — 5 de dezembro de 2026
+
+- A conferência do fluxo comparou `AudioEngine::syncMixerParameters()` e
+  `StereoSourceMixer` com a implementação PD/Web (`StereoPannerNode`). O
+  controle A/B chegava corretamente ao motor e era persistido, mas o DSP JUCE
+  tratava PAN como atenuação de canal, enquanto a versão PD/Web desloca a
+  imagem estéreo com crossfeed equal-power. Nos extremos, o código anterior
+  descartava um dos canais em vez de somar L/R no lado escolhido.
+- `StereoChannelProcessor` agora usa a mesma curva estéreo que a versão PD/Web
+  após WIDTH: centro transparente, crossfeed progressivo ao deslocar e soma
+  dos dois canais no extremo escolhido. Os quatro coeficientes permanecem
+  suavizados pelas rampas existentes de 15 ms; seno/cosseno são calculados em
+  atualizações de parâmetros, não por amostra.
+- `tests/SessionModelTests.cpp` cobre centro, PAN total à esquerda/direita,
+  posições intermediárias e o estado persistido pelo comando do mixer.
+  `./test_core.sh` passou: `Navalha JUCE migration core contracts: OK`.
+  O alvo VST3 Linux Release também foi religado com sucesso no checkout de
+  build JUCE 8.0.13.
+  Isso valida as saídas numéricas e o contrato do core; ainda não substitui
+  audição A/B no Ardour ou teste manual do controle na interface.
+- O detalhe do algoritmo foi registrado em `docs/FLUXO_DE_SINAL.md`. A
+  próxima validação em host deve escutar fonte estéreo com correlação conhecida
+  em center/left/right, e checar que a interface mostra os valores salvos.
+
+### Auditoria do artefato web — 5 de dezembro de 2026
+
+- Objetivo: manter nas rotas públicas somente capacidades implementadas.
+- Encontrado: `relatorio-migracao.html`, sem link na navegação principal, ainda
+  constava no sitemap e exibia estados antigos de revisão humana e aprovação.
+- Mudança: o workflow Pages agora prepara `site-dist` sem esse relatório; o
+  sitemap deixou de listá-lo e a cópia-fonte histórica recebeu `noindex`. O
+  conteúdo permanece no checkout para proveniência. As páginas de produto,
+  tutorial, aprendizagem e instalação nos quatro idiomas continuam no artefato.
+- Verificações: `gerar_idiomas.py --check`, `seo.py --verificar`, parsing do
+  workflow Pages, busca dos estados de roadmap nas rotas públicas e confirmação
+  de ausência do relatório no sitemap passaram. Ainda não há deploy; a mudança
+  depende de merge em `main` e execução do workflow Pages.
+
+### Atualização documental — 5 de dezembro de 2026
+
+- Corrigido o resumo inicial deste plano para refletir o estado posterior à
+  publicação da prévia desktop: os assets Windows/macOS existem na release,
+  mas os links não são oferecidos nas páginas enquanto os gates de validação
+  desses formatos não passarem. A disponibilidade Linux e as limitações
+  específicas de VST3/LV2 estão descritas separadamente.
+- O comportamento do PAN foi registrado em `docs/FLUXO_DE_SINAL.md` e na seção
+  “Revisão do PAN estéreo” acima: deslocamento estéreo com crossfeed equal-power
+  compatível com a concepção PD/Web, depois de WIDTH. Testes numéricos e de
+  estado passaram; falta audição manual A/B no Ardour.
+- Limitação atual: a correção AU para `augn` está no checkout, mas o build local
+  terminou interrompido (código 143) durante `juce_graphics_Harfbuzz.cpp`, e o
+  novo CI ainda não foi executado. Não declarar o AU validado nem restaurar os
+  links desktop no site antes dos gates verdes.
+- Próximos passos: concluir o build/CI AU; depois validar o plugin em host
+  macOS, atualizar as páginas públicas somente com downloads efetivamente
+  oferecidos e executar o deploy após integrar à `main`.
+
+### Resultado da validação desktop — 5 de dezembro de 2026
+
+- Commit `4a1ea4e` declara `AU_MAIN_TYPE kAudioUnitType_Generator` no alvo
+  JUCE e troca o identificador do `auval` para `augn`. O commit foi enviado a
+  `navalha2-plugin-distribution`.
+- O run [47573698637](https://github.com/lucioaraujo/navalha2-juce/actions/runs/47573698637)
+  concluiu com sucesso nos dois jobs. Windows x64 VST3 passou pelo build,
+  verificação do runtime, pluginval 2.0.0-beta3, empacotamento e upload. macOS
+  Universal 2 VST3/AU passou pelo build, selagem/arquitetura, registro do AU,
+  `auval augn Nvl2 Nv2a`, pluginval, empacotamento e upload.
+- Os artifacts `navalha2-windows-x64-plugins` (31.7 MB) e
+  `navalha2-macos-universal-plugins` (49.1 MB) estão disponíveis no run. Isso
+  valida os gates automatizados e a criação dos pacotes; não substitui a
+  abertura, reprodução e salvar/restaurar fontes A/B em DAW nativa Windows e
+  macOS. O build local anterior encerrado com código 143 não altera esta
+  evidência, pois a compilação completa ocorreu nos dois runners.
+- Os artifacts do workflow não são ainda assets de uma release para usuários.
+  Os links desktop permanecem fora das páginas públicas. Próximo passo: baixar
+  e inspecionar os artifacts, executar validação em DAWs nativas quando esses
+  hosts estiverem disponíveis e então promover pacotes e links com proveniência
+  e checksums correspondentes. A validação auditiva manual do PAN no Ardour
+  também permanece aberta; os testes de core já cobrem o algoritmo e o estado.
+- A varredura das páginas encontrou links de tutorial EN/PT/FR/ES para a âncora
+  `#desktop-plugins`, que não existe mais depois da retirada dos downloads
+  desktop. Os quatro textos foram corrigidos para apontar somente ao guia Linux
+  disponível. `git diff --check` passou e não restaram referências à âncora
+  removida ou à prévia desktop nessas rotas.
