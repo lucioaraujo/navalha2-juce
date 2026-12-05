@@ -95,7 +95,7 @@
       <a href="aprender.html">Learn</a>
       <a href="instalacao.html" aria-current="page">Installation</a>
       <a href="./#technology">Technology</a>
-      <a href="./#status">Status</a>
+      <a href="./#implemented">Implemented</a>
     </nav>
     <nav class="language-nav" aria-label="Language">
       <a class="active" href="./instalacao.html" lang="en" hreflang="en" aria-current="page">EN</a>
@@ -120,27 +120,13 @@
   <article class="page-learn"><h3>Linux</h3><p>Use .deb on Ubuntu, Debian or Mint. Other distributions can use AppImage or .tar.gz.</p>
   <div class="page-downloads"><a class="button button-primary" href="https://github.com/lucioaraujo/navalha2-juce/releases/download/v0.2.2/navalha2_0.2.2_x86_64.deb">.deb</a> <a class="button" href="https://github.com/lucioaraujo/navalha2-juce/releases/download/v0.2.2/navalha2-0.2.2-linux-x86_64.AppImage">AppImage</a> <a class="button" href="https://github.com/lucioaraujo/navalha2-juce/releases/download/v0.2.2/navalha2-0.2.2-linux-x86_64.tar.gz">.tar.gz</a></div></article>
 </div>
-<p><a href="#desktop-plugins">Windows/macOS plug-in preview</a> · <a href="#plugins">Linux plug-in preview</a> · <a href="#browser">Pure Data/Web edition</a></p></section>
+<p><a href="#plugins">Linux plug-in preview</a> · <a href="#browser">Pure Data/Web edition</a></p></section>
 <section class="page-section"><h2>Windows</h2><ol><li>Download <code>navalha2-&lt;version&gt;-win64.exe</code> and open it.</li><li>Windows shows <strong>"Windows protected your PC"</strong>: click <strong>"More info"</strong>, then <strong>"Run anyway"</strong>.</li><li>If Windows asks for administrator permission, click <strong>"Yes"</strong>.</li><li>Click <strong>"Next"</strong> to the end. Navalha 2 is then in the Start menu and on the desktop; each new version replaces the previous one.</li></ol>
 <p><strong>Without installing:</strong> unzip <code>navalha2-&lt;version&gt;-win64.zip</code> and open <code>Navalha 2.exe</code>.</p></section>
 <section class="page-section"><h2>macOS</h2><ol><li>Download <code>navalha2-&lt;version&gt;-Darwin.dmg</code>. It works on Intel and Apple Silicon Macs.</li><li>Open it and drag Navalha 2 into <strong>Applications</strong>.</li><li>Open the app. The first time, macOS blocks it, because it is signed ad hoc, without a paid Apple Developer ID. Click <strong>"OK"</strong>.</li><li>Allow the app once: in <strong>System Settings → Privacy &amp; Security</strong>, click <strong>"Open Anyway"</strong> and confirm. On macOS 14 or earlier: right-click the app in Finder → <strong>Open → Open</strong>.</li><li>The first time you record from the microphone or an audio interface, macOS asks for permission: allow it.</li></ol>
 <p>If the button does not appear, use Terminal. The command removes the quarantine mark macOS puts on every downloaded file:</p>
 <pre><code>xattr -dr com.apple.quarantine "/Applications/Navalha 2.app"</code></pre></section>
 <section class="page-section"><h2>Linux</h2><ul><li><strong>Ubuntu 22.04+, Debian 12+, Mint 21+:</strong> double-click the <code>.deb</code>, or <code>sudo apt install ./navalha2_&lt;version&gt;_x86_64.deb</code>.</li><li><strong>Other distributions, AppImage:</strong> make it executable (Properties → allow executing, or <code>chmod +x</code>) and open it.</li><li><strong>Other distributions, <code>.tar.gz</code>:</strong> unpack it and run <code>./install.sh</code>, which installs for your user, without root; <code>./install.sh --remove</code> undoes it.</li></ul></section>
-<section class="page-section" id="desktop-plugins"><h2>Windows and macOS plug-in preview</h2>
-<p>Technical preview built with JUCE 9.0.3. Windows x64 provides VST3. macOS Universal 2 provides VST3 and Audio Unit for Intel (macOS 10.15+) and Apple Silicon (macOS 11+). CI checked the bundles and architectures; scanning, playback and session save/restore still need testing in native Windows and macOS audio hosts.</p>
-<div class="page-downloads">
-  <a class="button button-primary" href="https://github.com/lucioaraujo/navalha2-juce/releases/download/plugins-desktop-v0.2.2-preview.1/navalha2-0.2.2-preview-windows-x64-vst3.zip">Windows x64 · VST3</a>
-  <a class="button button-primary" href="https://github.com/lucioaraujo/navalha2-juce/releases/download/plugins-desktop-v0.2.2-preview.1/navalha2-0.2.2-preview-macos-universal-vst3.zip">macOS Universal 2 · VST3</a>
-  <a class="button button-primary" href="https://github.com/lucioaraujo/navalha2-juce/releases/download/plugins-desktop-v0.2.2-preview.1/navalha2-0.2.2-preview-macos-universal-au.zip">macOS Universal 2 · AU</a>
-  <a class="button" href="https://github.com/lucioaraujo/navalha2-juce/releases/download/plugins-desktop-v0.2.2-preview.1/SHA256SUMS">SHA256SUMS</a>
-</div>
-<p><a href="https://github.com/lucioaraujo/navalha2-juce/releases/download/plugins-desktop-v0.2.2-preview.1/navalha2-source.tar.gz">Navalha 2 source</a> · <a href="https://github.com/lucioaraujo/navalha2-juce/releases/download/plugins-desktop-v0.2.2-preview.1/juce-9.0.3-source.tar.gz">JUCE 9.0.3 source</a> · <a href="https://github.com/lucioaraujo/navalha2-juce/releases/download/plugins-desktop-v0.2.2-preview.1/build-info-windows-x64.txt">Windows build info</a> · <a href="https://github.com/lucioaraujo/navalha2-juce/releases/download/plugins-desktop-v0.2.2-preview.1/build-info-macos-universal.txt">macOS build info</a></p>
-<ol>
-  <li><strong>Windows VST3:</strong> close the host, unzip the package and copy the complete <code>Navalha 2.vst3</code> folder into <code>C:\Program Files\Common Files\VST3\</code>. Administrator permission may be required.</li>
-  <li><strong>macOS VST3/AU:</strong> close the host and copy the complete <code>Navalha 2.vst3</code> bundle to <code>~/Library/Audio/Plug-Ins/VST3/</code>, or <code>Navalha 2.component</code> to <code>~/Library/Audio/Plug-Ins/Components/</code>. The ad-hoc signature is not notarized. If the host blocks the bundle, remove its download quarantine in Terminal, for example: <code>xattr -dr com.apple.quarantine "$HOME/Library/Audio/Plug-Ins/VST3/Navalha 2.vst3"</code>.</li>
-  <li>Restart or rescan the host, insert Navalha 2 on a track and open its editor. Load a source into A and B, choose a pattern that uses them and press PLAY in Navalha. Save the host session to preserve both sources.</li>
-</ol></section>
 <section class="page-section" id="plugins"><h2>Linux plug-in preview</h2>
 <p>Preview for Linux x86-64 with glibc 2.35 or newer. VST3 is tested with Ardour 6.9. LV2 is tested with Ardour 8.4 and requires host support for boundedBlockLength.</p>
 <div class="page-downloads">

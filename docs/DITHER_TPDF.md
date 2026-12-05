@@ -51,6 +51,9 @@ The core contracts verify that:
 - float32 silence remains all zero even when TPDF is requested;
 - `NaN` and `Inf` are encoded as finite digital silence.
 
-These contracts establish algorithmic behavior. The remaining P1 work still
-includes BS.1770 loudness, post-encoding analysis, a quality mastering profile
-and listening acceptance.
+These contracts establish algorithmic behavior. `MasteringAnalysis` now uses
+BS.1770-4 K-weighting and gating, but still needs external-fixture cross-checks
+and re-analysis of encoded WAV output. Its current loudness scan is capped at
+the first 1,500,000 contiguous frames, so long-program integrated loudness is
+not yet covered. A quality mastering profile, oversampling and listening
+acceptance also remain open.

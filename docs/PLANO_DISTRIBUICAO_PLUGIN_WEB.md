@@ -575,15 +575,79 @@ respeitando permissões de áudio e arquivos do navegador.
 
 ### Retomada — 5 de dezembro de 2026
 
-- CI confirmou que ambos os builds desktop passam até o carregamento do plugin.
-  A validação falhou usando `pluginval` 1.0.4, compilado com JUCE 8.0.3,
-  contra bundles JUCE 9.0.3. Atualizado o workflow para `pluginval` 2.0.0-beta3,
-  que também usa JUCE 9.0.3; os pacotes oficiais Windows/macOS foram baixados e
-  seus SHA-256 conferidos localmente.
-- Alterados `.github/workflows/package-desktop-plugins.yml` e este plano. A
-  correção ainda precisa ser executada em CI. Nenhuma nova pré-release ou
-  publicação do site foi criada nesta etapa; manter os links já publicados e o
-  rótulo de prévia até a validação automatizada e os testes em DAW nativa.
-- Próximo passo: executar uma vez o workflow corrigido, inspecionar cada etapa
-  e resolver os eventuais erros de carregamento/compatibilidade antes de
-  atualizar a release. O teste manual Windows/macOS continua pendente.
+- Commit `596b0e2` foi enviado à branch `navalha2-plugin-distribution`. O run
+  [47550821852](https://github.com/lucioaraujo/navalha2-juce/actions/runs/47550821852)
+  compilou Windows x64 VST3 e macOS Universal 2 VST3/AU. As verificações do
+  runtime estático Windows, arquitetura, deployment target e assinatura ad hoc
+  macOS passaram. Porém `pluginval` 2.0.0-beta3 encontrou os bundles VST3 e
+  falhou em abri-los nos dois sistemas (`Unable to load VST-3 plug-in file`,
+  cold e warm). A validação AU foi interrompida antes de iniciar. Como os passos
+  seguintes só rodam após validação bem-sucedida, nenhum pacote foi montado nem
+  enviado como artifact neste run. A troca de versão do validator não resolveu
+  a falha; a causa ainda está aberta.
+- Revisão do site ao vivo em 5 dez. nas rotas EN, PT, FR e ES confirmou que os
+  seis itens de validação e os três próximos passos aparecem em todas as
+  versões. O estado publicado está coerente com as evidências locais: soak de
+  10 min sintético não equivale a performance humana prolongada; o cross-check
+  FFmpeg usa fixtures matemáticas locais e não os WAVs oficiais EBU; reconnect
+  automático é testado no modelo de callbacks, mas desconexão física/xrun
+  continuam sem ensaio; TRACK/ALBUM têm implementação e testes, mas a aceitação
+  auditiva e o perfil de qualidade seguem abertos; existe um screenshot limpo,
+  não uma galeria final. A tradução da página está disponível nos quatro
+  idiomas, enquanto a localização completa da interface nativa permanece
+  parcial; não há ainda console de performance.
+- A revisão de idioma encontrou duas traduções ambíguas de “Future performance
+  console research” (FR e ES). A fonte `docs/site/assets/site-locales.js` foi
+  corrigida e as páginas `fr/index.html` e `es/index.html` foram regeneradas;
+  `gerar_idiomas.py --check` passou. A página pública ainda contém os textos
+  anteriores, pois não foi feito deploy.
+- Foi identificada uma inconsistência documental: `MasteringAnalysis` já
+  implementa K-weighting/gating BS.1770-4, mas ainda não passou por fixtures
+  externas nem reanálise do WAV codificado; a medição também é limitada aos
+  primeiros 1.500.000 frames contíguos. `MASTER_AB_MATCHING_v0.1.0.md` e
+  `DITHER_TPDF.md` foram corrigidos para separar algoritmo implementado de
+  validação externa e para registrar o limite de duração.
+- Alterados neste passe: `docs/MASTER_AB_MATCHING_v0.1.0.md`,
+  `docs/DITHER_TPDF.md`, `docs/site/assets/site-locales.js`, as páginas FR/ES
+  geradas e este plano. As páginas publicadas não foram alteradas. Não houve
+  segunda execução de CI. O teste em DAW nativa Windows/macOS também continua
+  pendente.
+- Próximo passo: investigar por que o processor JUCE não pode ser instanciado
+  pelo host de validação em Windows/macOS; preservar como falha, sem declarar
+  compatibilidade ou publicar novo pacote, até haver evidência de abertura e
+  validação bem-sucedidas.
+
+### Correção provável do manifesto VST3 e revisão do site — 5 de dezembro de 2026
+
+- Causa identificada no JUCE 9.0.3: `juce_add_plugin` gera `moduleinfo.json`
+  com um helper separado, que lê as definições do alvo compartilhado
+  `Navalha2Plugin`. `JUCE_VST3_CAN_REPLACE_VST2=0` estava somente no alvo
+  específico `Navalha2Plugin_VST3`; o helper, sem a definição compartilhada,
+  usava o padrão `1`. Assim, os CIDs do manifesto divergiam dos CIDs que o
+  módulo VST3 exportava, impedindo sua instanciação em hosts JUCE.
+- A definição foi movida para `Navalha2Plugin`, que alimenta tanto o módulo
+  quanto o helper. Build local Release do alvo `Navalha2Plugin_VST3` concluiu
+  com sucesso (48 passos); `shared_defs_Release.txt` contém o valor `0` e o
+  `moduleinfo.json` resultante usa os CIDs JUCE `ABCDEF01…`, correspondentes à
+  configuração sem substituição VST2. O alvo LV2 também foi religado. Os dois
+  módulos são ELF x86-64 e `ldd -r` não reporta dependências ou símbolos
+  ausentes. Ardour 8.4 está disponível localmente; a abertura interativa do
+  scanner VST3 do Ardour encontrou `Navalha 2` no novo bundle usando cache
+  isolado. A tentativa de round-trip com `ardour8-lua` falhou antes de criar a
+  sessão (`create_session`/`load_session` sem taxa de amostragem); ela não
+  valida nem invalida o plugin. Falta repetir pluginval nos runners Windows/
+  macOS e concluir a validação de sessão em host após essa correção.
+- A página pública agora descreve recursos já implementados e a distribuição
+  Linux. Foram removidas as colunas de validação/próximos passos e as
+  referências a testes futuros. As páginas de instalação EN/PT/FR/ES deixam de
+  oferecer os bundles desktop VST3/AU que falharam ao abrir no pluginval; a
+  prévia Linux testada no Ardour permanece. O tópico de pesquisa de console de
+  performance continua somente nesta documentação interna como tarefa futura.
+- `gerar_idiomas.py`, `seo.py` e `gerar_idiomas.py --check` foram executados;
+  as versões PT/FR/ES estão sincronizadas com a fonte inglesa. `git diff
+  --check` passou. A página publicada ainda não foi atualizada; o deploy ocorre
+  após integrar esta alteração à `main`.
+- Próximos passos: repetir pluginval em Windows/macOS; se passar, validar uma
+  sessão host com fontes A/B e estado salvo/restaurado; atualizar a página
+  pública; então avançar pelas validações humanas, externas e de hardware que
+  não podem ser substituídas por testes sintéticos.

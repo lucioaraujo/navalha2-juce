@@ -95,7 +95,7 @@
       <a href="aprender.html">Aprender</a>
       <a href="instalacao.html">Instalación</a>
       <a href="#technology">Tecnología</a>
-      <a href="#status">Estado</a>
+      <a href="#implemented">Implementado</a>
     </nav>
     <nav class="language-nav" aria-label="Idioma">
       <a href="../" lang="en" hreflang="en">EN</a>
@@ -117,10 +117,10 @@
           <a class="button" href="https://github.com/lucioaraujo/navalha2-pd">PD/referencia web ↗</a>
         </div>
         <p class="hero-download-note"><span>Versión de escritorio v0.2.2 para Windows, macOS y Linux.</span> <a href="instalacao.html#plugins">Versión de prueba de plugins para Linux</a></p>
-        <ul class="release-strip" aria-label="Estado actual del proyecto">
+        <ul class="release-strip" aria-label="Funciones implementadas">
           <li><span>JUCE</span><strong>v0.2.2</strong></li>
           <li><span>REFERENCIA</span><strong>PD/web v0.28.1</strong></li>
-          <li><span>ESTADO</span><strong>Migración en validación</strong></li>
+          <li><span>PLUGINS LINUX</span><strong>VST3 · LV2</strong></li>
         </ul>
       </div>
       <div class="hero-visual">
@@ -157,7 +157,7 @@
       <div class="section-copy wide-copy">
         <p class="eyebrow">Fuente → corte → patrón → gesto → forma</p>
         <h2>Un sampler cuyo material real es la transformación.</h2>
-        <p class="large-copy">Navalha comenzó como un instrumento de Pure Data de Glerm Soares. Navalha 2 preserva ese linaje al tiempo que lo expande a un entorno escénico impulsado por gestos y de dos fuentes dirigido por Lúcio Araújo. La migración nativa JUCE/C++ mantiene el instrumento PD/web v0.28.1 como referencia funcional hasta que se complete la aceptación humana.</p>
+        <p class="large-copy">Navalha comenzó como un instrumento de Pure Data de Glerm Soares. Navalha 2 preserva ese linaje y lo amplía a un entorno escénico de dos fuentes, impulsado por gestos y dirigido por Lúcio Araújo.</p>
       </div>
       <div class="principles">
         <article>
@@ -234,7 +234,7 @@
         <article class="workspace master">
           <span>TAKES / MASTER</span>
           <h3>preservar el trabajo</h3>
-          <ul><li>REC con límite de UI de cinco minutos</li><li>Cronograma de TOMA persistente</li><li>Exportación de metadatos y recetas</li><li>Herramientas de pista/álbum bajo validación</li></ul>
+          <ul><li>REC con límite de UI de cinco minutos</li><li>Cronograma de TOMA persistente</li><li>Exportación de metadatos y recetas</li><li>Flujo de análisis de pistas y álbumes</li></ul>
         </article>
       </div>
     </section>
@@ -304,7 +304,7 @@
         <div class="section-copy">
           <p class="eyebrow">DSP nativo con límites explícitos</p>
           <h2>El master creativo y la salida técnica son sistemas separados.</h2>
-          <p class="large-copy">La aplicación está construida en C++20 con JUCE 8. Su ruta en tiempo real evita la asignación y bloquea la devolución de llamada de audio. Se verifica la compilación actual de Linux; Windows y macOS siguen siendo objetivos de validación planificados.</p>
+          <p class="large-copy">La aplicación está construida en C++20 con JUCE 9. Su ruta de audio en tiempo real evita asignaciones y bloqueos en la devolución de llamada. La distribución Linux incluye la aplicación independiente y los plugins VST3/LV2.</p>
         </div>
         <dl class="spec-list">
           <div><dt>Aplicación</dt><dd>Standalone JUCE/C++</dd></div>
@@ -331,43 +331,22 @@
       <p class="evidence">Evidencia automatizada: contratos centrales, renderizado dorado, estrés, remoción de grabación, códecs de proyecto, protección sin cabeza y verificación cruzada independiente de pico verdadero de FFmpeg.<strong>10/10 pruebas aprobadas en GNU/Linux</strong>.</p>
     </section>
 
-    <section id="status" class="section status-section">
-      <div class="section-label">08 / ESTADO</div>
+    <section id="implemented" class="section status-section">
+      <div class="section-label">08 / IMPLEMENTADO</div>
       <div class="section-heading">
-        <p class="eyebrow">Publicado como trabajo en progreso, medido sin inflación.</p>
-        <h2>Fundación nativa completa. La aceptación final aún está abierta.</h2>
+        <p class="eyebrow">Instrumento nativo y formatos de plugins Linux</p>
+        <h2>Corta, secuencia, interpreta y conserva el sonido.</h2>
       </div>
-      <div class="status-columns">
+      <div class="status-columns implemented-features">
         <article>
           <span class="status-tag done">IMPLEMENTADO</span>
           <ul>
-            <li>Núcleo de C++ en tiempo real y espacios de trabajo nativos</li>
-            <li>Gramática de rendimiento y corte de dos fuentes</li>
-            <li>Cabezal de reproducción de forma de onda A/B de hilo de audio y lectura de tiempo</li>
-            <li>Proyecto v2, proyecto portátil y catálogo TAKE</li>
-            <li>Etapa técnica de salida segura para directo</li>
-            <li>Tramado determinista TPDF para PCM16/24</li>
-            <li>Regresión automatizada y evidencia de pico verdadero</li>
-            <li>Empaquetado multiplataforma: Linux .deb, AppImage y .tar.gz, instalador de Windows y .zip portátil, .dmg Universal 2 de macOS — v0.1.3</li>
-          </ul>
-        </article>
-        <article>
-          <span class="status-tag testing">EN VALIDACIÓN</span>
-          <ul>
-            <li>Paridad humana y pruebas de rendimiento de formato largo</li>
-            <li>Verificación cruzada WAV transitoria oficial de la EBU</li>
-            <li>Desconexión física, reconexión y comportamiento xrun</li>
-            <li>Ruta de masterización de calidad de PISTA/ÁLBUM</li>
-            <li>Galería de capturas de pantalla limpia final</li>
-            <li>Sonoridad BS.1770 frente a fixtures externas, reanálisis del WAV tras la codificación</li>
-          </ul>
-        </article>
-        <article>
-          <span class="status-tag next">SIGUIENTE</span>
-          <ul>
-            <li>Perfiles de masterización heredados/de calidad</li>
-            <li>Localización completa de la interfaz</li>
-            <li>Investigación sobre el rendimiento futuro de la consola</li>
+            <li>Motor de audio C++ en tiempo real y espacios nativos de edición</li>
+            <li>Dos fuentes de sonido, corte no destructivo y reproducción de formas de onda A/B</li>
+            <li>Relojes GRID, FREE y JITTER con patrones A/B/GAP</li>
+            <li>Gestos TRACE, escenas FORM y performance asistida</li>
+            <li>Proyectos portátiles, grabación y catálogo TAKE</li>
+            <li>Versiones Linux standalone, VST3 y LV2</li>
           </ul>
         </article>
       </div>
@@ -379,9 +358,7 @@
         <a href="https://github.com/lucioaraujo/navalha2-juce/blob/main/docs/AUDITORIA_PARIDADE_PD_V0281_JUCE.md"><span>PARITY</span><strong>PD/web → Auditoría JUCE</strong><i>↗</i></a>
         <a href="https://github.com/lucioaraujo/navalha2-juce/blob/main/docs/AUDITORIA_ENGENHARIA_SAIDA_AUDIO.md"><span>AUDIO</span><strong>Auditoría de ingeniería de salida</strong><i>↗</i></a>
         <a href="https://github.com/lucioaraujo/navalha2-juce/blob/main/docs/TAKE_TIMELINE_v0.1.0.md"><span>WORKFLOW</span><strong>TAKE Timeline v0.1.0</strong><i>↗</i></a>
-        <a href="https://github.com/lucioaraujo/navalha2-juce/blob/main/docs/FINAL_ACCEPTANCE_CHECKLIST.md"><span>TESTING</span><strong>Lista de verificación de aceptación final</strong><i>↗</i></a>
         <a href="https://github.com/lucioaraujo/navalha2-juce/blob/main/docs/LICENSE_STATUS.md"><span>LEGAL</span><strong>Estado de la licencia</strong><i>↗</i></a>
-        <a href="../relatorio-migracao.html"><span>REPORT</span><strong>Informe general de migración</strong><i>↗</i></a>
       </div>
     </section>
 
@@ -392,7 +369,7 @@
         <p><strong>Glerm Soares</strong> — author, developer and creator of the original Navalha Pure Data instrument.</p>
         <p><strong>Lúcio Araújo</strong> — conception and direction of Navalha 2 upgrades, musician-facing workflow, interface decisions, testing and musical evaluation.</p>
         <p><strong>OpenAI / ChatGPT</strong> — implementation assistance, migration tooling, documentation and test preparation under Lúcio Araújo’s direction.</p>
-        <p class="license-note">Código fuente de Navalha 2: GPL-3.0 o posterior. JUCE 8 se obtiene por separado bajo AGPL-3.0 únicamente o una licencia JUCE comercial. Consulte el estado de la licencia antes de distribuir archivos binarios.</p>
+        <p class="license-note">Código fuente de Navalha 2: GPL-3.0 o posterior. JUCE 9.0.3 se obtiene por separado bajo AGPL-3.0 únicamente o una licencia JUCE comercial. Consulte los términos de la licencia antes de distribuir archivos binarios.</p>
       </div>
     </section>
   </main>

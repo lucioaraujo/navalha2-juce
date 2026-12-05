@@ -89,16 +89,14 @@ target_link_libraries(Navalha2Plugin PRIVATE
 target_compile_definitions(Navalha2Plugin PRIVATE
     ${navalha_audio_codecs}
     NAVALHA_PLUGIN_BUILD=1
+    # JUCE 9's VST3 manifest helper reads definitions from this shared target.
+    # Keeping this setting here makes moduleinfo.json IDs match the VST3 module.
+    JUCE_VST3_CAN_REPLACE_VST2=0
     JUCE_APPLICATION_NAME_STRING="$<TARGET_PROPERTY:Navalha2Plugin,JUCE_PRODUCT_NAME>"
     JUCE_APPLICATION_VERSION_STRING="${PROJECT_VERSION}"
     JUCE_WEB_BROWSER=0
     JUCE_USE_CURL=0
 )
-if (TARGET Navalha2Plugin_VST3)
-    target_compile_definitions(Navalha2Plugin_VST3 PRIVATE
-        JUCE_VST3_CAN_REPLACE_VST2=0)
-endif()
-
 if (UNIX AND NOT APPLE)
     configure_file(
         "${CMAKE_SOURCE_DIR}/packaging/navalha2.desktop.in"
