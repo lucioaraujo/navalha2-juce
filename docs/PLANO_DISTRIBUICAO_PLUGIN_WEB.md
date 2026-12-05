@@ -10,12 +10,13 @@ funcional existente. A branch de trabalho parte de `origin/main` em
 
 ## Ponto de retomada
 
-A branch `navalha2-plugin-distribution` tem uma prévia Linux x86-64 em VST3
-e LV2. O VST3 foi aberto no Ardour 8.4 com o layout Arcade do standalone,
-duas fontes restauradas, reprodução, roteamento do master e escuta física
-confirmada pelo autor. O LV2 foi instanciado e teve o estado A/B salvo e
-restaurado em sessões de teste via `ardour8-lua`. Sua interface gráfica e
-saída pelo dispositivo do Ardour continuam por verificar.
+A branch `navalha2-plugin-distribution`, baseada em `origin/main`, contém a
+prévia Linux x86-64 em VST3/LV2 e os alvos de pacote desktop Windows/macOS. O
+VST3 Linux foi aberto no Ardour 8.4 com o layout Arcade do standalone, duas
+fontes restauradas, reprodução, roteamento do master e escuta física
+confirmada pelo autor. O LV2 foi instanciado e teve estado A/B salvo e
+restaurado em sessões de teste via `ardour8-lua`; a interface gráfica LV2 e a
+saída pelo dispositivo do Ardour ainda não foram verificadas.
 
 O plugin recebe o callback do host e entrega duas saídas de áudio. Nesta
 prévia, o transporte é operado pelo PLAY do Navalha. A sincronização de
@@ -28,9 +29,10 @@ Os pacotes candidatos verificados em
 `.local-build/jammy-compat.3CN3eD/qa/dist-verified/` exigem glibc 2.35.
 No Ubuntu 22.04, o VST3 passou pelo Ardour 6.9. O LV2 passou pelo teste
 de recursos em Ubuntu 22.04 e pela sessão de estado no Ardour 8.4.
-No Ardour 6.9, use o VST3. As páginas do site agora apontam para os pacotes
-e para as fontes correspondentes no pré-release
-`plugins-linux-v0.2.2-preview.1`.
+No Ardour 6.9, use o VST3. Os pacotes Windows/macOS foram publicados como
+prévia em uma release, mas os links foram retirados das páginas públicas até
+que os gates de validação desses formatos passem. As páginas públicas devem
+apresentar apenas capacidades implementadas e downloads atualmente oferecidos.
 
 Instruções para instalar, carregar A/B e ligar o master do Ardour estão no
 [guia de instalação](INSTALLATION.md#prévia-dos-plugins-no-linux).
@@ -99,7 +101,7 @@ Registro da situação antes da implementação.
 | Standalone | Linux, Windows, macOS | release desktop existente e alvo Linux recompilado na branch | manter os instaladores e repetir a validação do standalone no próximo release |
 | VST3 | Linux | prévia com reprodução no Ardour 8.4 e abertura e estado A/B em Ubuntu 22.04 com Ardour 6.9 | janela estreita e publicação do pacote |
 | LV2 | Linux | pacote glibc 2.35 com abertura e estado A/B testados em Ubuntu 22.04 e no Ardour 8.4 local | editor, reprodução pelo dispositivo no host e publicação do pacote |
-| VST3, AU | Windows, macOS | alvos declarados no CMake conforme o sistema | compilar em cada plataforma e abrir em host local antes de anunciar suporte |
+| VST3, AU | Windows, macOS | prévia desktop publicada; VST3 abriu no pluginval após correção do manifesto, mas o último CI ainda falhou na validação AU | corrigir e passar `auval`, pluginval e validator antes de voltar a oferecer os pacotes no site |
 | Web | navegador | a linhagem PD/Web existe como projeto próprio | definir um protótipo JUCE/WebAssembly e avaliar importação, áudio e persistência |
 
 VST3 é o primeiro protótipo por poder exercitar a fronteira de plugin em mais
@@ -681,11 +683,20 @@ respeitando permissões de áudio e arquivos do navegador.
   mas o Audio Unit Component Manager não o havia registrado no sistema, então
   o pluginval reportou `No types found`. O workflow agora copia o bundle para
   `~/Library/Audio/Plug-Ins/Components`, reinicia o `AudioComponentRegistrar`
-  e executa `auval -v aumu Nvl2 Nv2a` antes do pluginval. O pluginval recebe o
-  caminho instalado. Confirmar no próximo runner macOS; não há ainda pacote AU
-  publicado.
+  antes do `auval`. Isso revelou uma incompatibilidade de tipo: `aumu`
+  (MusicDevice) obriga a unidade a aceitar eventos MIDI, mas o Navalha é um
+  instrumento sequenciado internamente e não implementa entrada MIDI. O alvo
+  AU agora declara tipo Generator (`augn`), mantendo VST3 na categoria
+  Instrument; o `auval` passou a usar `augn Nvl2 Nv2a`. Confirmar a seleção de
+  tipo no próximo runner; não há ainda pacote AU publicado.
 - Próximo passo: revisar os dois jobs após a mudança do workflow. Só montar os
   artifacts quando os gates Windows VST3, macOS VST3 e AU passarem.
+- A configuração local foi ajustada com `AU_MAIN_TYPE
+  kAudioUnitType_Generator` dentro de `juce_add_plugin`, que é o ponto em que
+  JUCE consome essa opção. A tentativa de religar `Navalha2Plugin_VST3` foi
+  encerrada com código 143 enquanto compilava `juce_graphics_Harfbuzz.cpp`;
+  portanto, essa tentativa não valida a nova configuração. O `auval augn`, o
+  pluginval AU e os pacotes seguem pendentes do próximo CI.
 
 ### Revisão do PAN estéreo — 5 de dezembro de 2026
 
@@ -724,3 +735,22 @@ respeitando permissões de áudio e arquivos do navegador.
   workflow Pages, busca dos estados de roadmap nas rotas públicas e confirmação
   de ausência do relatório no sitemap passaram. Ainda não há deploy; a mudança
   depende de merge em `main` e execução do workflow Pages.
+
+### Atualização documental — 5 de dezembro de 2026
+
+- Corrigido o resumo inicial deste plano para refletir o estado posterior à
+  publicação da prévia desktop: os assets Windows/macOS existem na release,
+  mas os links não são oferecidos nas páginas enquanto os gates de validação
+  desses formatos não passarem. A disponibilidade Linux e as limitações
+  específicas de VST3/LV2 estão descritas separadamente.
+- O comportamento do PAN foi registrado em `docs/FLUXO_DE_SINAL.md` e na seção
+  “Revisão do PAN estéreo” acima: deslocamento estéreo com crossfeed equal-power
+  compatível com a concepção PD/Web, depois de WIDTH. Testes numéricos e de
+  estado passaram; falta audição manual A/B no Ardour.
+- Limitação atual: a correção AU para `augn` está no checkout, mas o build local
+  terminou interrompido (código 143) durante `juce_graphics_Harfbuzz.cpp`, e o
+  novo CI ainda não foi executado. Não declarar o AU validado nem restaurar os
+  links desktop no site antes dos gates verdes.
+- Próximos passos: concluir o build/CI AU; depois validar o plugin em host
+  macOS, atualizar as páginas públicas somente com downloads efetivamente
+  oferecidos e executar o deploy após integrar à `main`.

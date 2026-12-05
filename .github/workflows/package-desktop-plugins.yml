@@ -178,7 +178,7 @@ jobs:
           mkdir -p "$(dirname "$destination")"
           ditto "$component" "$destination"
           killall -9 AudioComponentRegistrar || true
-          xcrun auval -v aumu Nvl2 Nv2a
+          xcrun auval -v augn Nvl2 Nv2a
 
       - name: Validate VST3 and AU with pluginval 2.0.0-beta3
         shell: bash
