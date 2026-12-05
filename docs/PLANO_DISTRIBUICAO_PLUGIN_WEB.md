@@ -29,10 +29,12 @@ Os pacotes candidatos verificados em
 `.local-build/jammy-compat.3CN3eD/qa/dist-verified/` exigem glibc 2.35.
 No Ubuntu 22.04, o VST3 passou pelo Ardour 6.9. O LV2 passou pelo teste
 de recursos em Ubuntu 22.04 e pela sessão de estado no Ardour 8.4.
-No Ardour 6.9, use o VST3. Os pacotes Windows/macOS foram publicados como
-prévia em uma release, mas os links foram retirados das páginas públicas até
-que os gates de validação desses formatos passem. As páginas públicas devem
-apresentar apenas capacidades implementadas e downloads atualmente oferecidos.
+No Ardour 6.9, use o VST3. A release desktop anterior permanece uma prévia; os
+links Windows/macOS foram retirados das páginas públicas depois de falhas de
+validação. A execução mais recente passou nos validadores e publicou novos
+artifacts de CI, mas esses artifacts ainda não foram promovidos a uma release
+estável para download. As páginas públicas devem apresentar apenas capacidades
+implementadas e downloads efetivamente oferecidos.
 
 Instruções para instalar, carregar A/B e ligar o master do Ardour estão no
 [guia de instalação](INSTALLATION.md#prévia-dos-plugins-no-linux).
@@ -101,7 +103,7 @@ Registro da situação antes da implementação.
 | Standalone | Linux, Windows, macOS | release desktop existente e alvo Linux recompilado na branch | manter os instaladores e repetir a validação do standalone no próximo release |
 | VST3 | Linux | prévia com reprodução no Ardour 8.4 e abertura e estado A/B em Ubuntu 22.04 com Ardour 6.9 | janela estreita e publicação do pacote |
 | LV2 | Linux | pacote glibc 2.35 com abertura e estado A/B testados em Ubuntu 22.04 e no Ardour 8.4 local | editor, reprodução pelo dispositivo no host e publicação do pacote |
-| VST3, AU | Windows, macOS | prévia desktop publicada; VST3 abriu no pluginval após correção do manifesto, mas o último CI ainda falhou na validação AU | corrigir e passar `auval`, pluginval e validator antes de voltar a oferecer os pacotes no site |
+| VST3, AU | Windows, macOS | CI 47573698637 passou em build, pluginval, `auval`, validação de bundles e empacotamento; artifacts enviados, ainda sem promoção a release | validar em DAW nativa Windows/macOS e então decidir a publicação dos pacotes e atualização do site |
 | Web | navegador | a linhagem PD/Web existe como projeto próprio | definir um protótipo JUCE/WebAssembly e avaliar importação, áudio e persistência |
 
 VST3 é o primeiro protótipo por poder exercitar a fronteira de plugin em mais
@@ -754,3 +756,26 @@ respeitando permissões de áudio e arquivos do navegador.
 - Próximos passos: concluir o build/CI AU; depois validar o plugin em host
   macOS, atualizar as páginas públicas somente com downloads efetivamente
   oferecidos e executar o deploy após integrar à `main`.
+
+### Resultado da validação desktop — 5 de dezembro de 2026
+
+- Commit `4a1ea4e` declara `AU_MAIN_TYPE kAudioUnitType_Generator` no alvo
+  JUCE e troca o identificador do `auval` para `augn`. O commit foi enviado a
+  `navalha2-plugin-distribution`.
+- O run [47573698637](https://github.com/lucioaraujo/navalha2-juce/actions/runs/47573698637)
+  concluiu com sucesso nos dois jobs. Windows x64 VST3 passou pelo build,
+  verificação do runtime, pluginval 2.0.0-beta3, empacotamento e upload. macOS
+  Universal 2 VST3/AU passou pelo build, selagem/arquitetura, registro do AU,
+  `auval augn Nvl2 Nv2a`, pluginval, empacotamento e upload.
+- Os artifacts `navalha2-windows-x64-plugins` (31.7 MB) e
+  `navalha2-macos-universal-plugins` (49.1 MB) estão disponíveis no run. Isso
+  valida os gates automatizados e a criação dos pacotes; não substitui a
+  abertura, reprodução e salvar/restaurar fontes A/B em DAW nativa Windows e
+  macOS. O build local anterior encerrado com código 143 não altera esta
+  evidência, pois a compilação completa ocorreu nos dois runners.
+- Os artifacts do workflow não são ainda assets de uma release para usuários.
+  Os links desktop permanecem fora das páginas públicas. Próximo passo: baixar
+  e inspecionar os artifacts, executar validação em DAWs nativas quando esses
+  hosts estiverem disponíveis e então promover pacotes e links com proveniência
+  e checksums correspondentes. A validação auditiva manual do PAN no Ardour
+  também permanece aberta; os testes de core já cobrem o algoritmo e o estado.
