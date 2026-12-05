@@ -126,12 +126,16 @@ Rasgo Modular and Antitotem.
 
 This technical preview was built with JUCE 9.0.3. Windows x64 provides
 VST3. macOS Universal 2 provides VST3 and Audio Unit for Intel (macOS 10.15+)
-and Apple Silicon (macOS 11+). CI checked the bundles, Windows static runtime,
-macOS architectures and ad-hoc signatures. Native Windows/macOS host scanning,
-playback and session save/restore still need testing.
+and Apple Silicon (macOS 11+). The Windows VST3 and macOS VST3/AU passed
+pluginval 2.0.0-beta3; the macOS Audio Unit also passed `auval` as a Generator.
+CI checked the Windows static runtime, macOS architectures and ad-hoc
+signatures. Native Windows/macOS host scanning, playback and session
+save/restore remain to be confirmed in DAWs.
 
-Download the [Windows and macOS plug-in packages](https://github.com/lucioaraujo/navalha2-juce/releases/tag/plugins-desktop-v0.2.2-preview.1).
-The release includes source archives, build information and `SHA256SUMS`.
+Download the [Windows and macOS plug-in packages](https://github.com/lucioaraujo/navalha2-juce/releases/tag/plugins-desktop-v0.2.2-preview.2).
+The release includes source archives for each platform build, build information
+and a combined `SHA256SUMS` file. The earlier preview remains available as
+`plugins-desktop-v0.2.2-preview.1` for provenance.
 
 1. **Windows VST3:** close the host, unpack the ZIP and copy the complete
    `Navalha 2.vst3` folder to `C:\Program Files\Common Files\VST3\`.
@@ -293,13 +297,16 @@ Antitotem.
 
 Esta prévia técnica foi compilada com JUCE 9.0.3. Windows x64 oferece VST3.
 macOS Universal 2 oferece VST3 e Audio Unit para Intel (macOS 10.15+) e Apple
-Silicon (macOS 11+). A CI conferiu os bundles, o runtime estático do Windows,
-as arquiteturas macOS e as assinaturas ad hoc. A varredura em hosts nativos de
-Windows/macOS, a reprodução e o salvamento/restauração de sessão ainda precisam
-ser testados.
+Silicon (macOS 11+). VST3 no Windows e VST3/AU no macOS passaram pelo
+pluginval 2.0.0-beta3; o Audio Unit também passou pelo `auval` como Generator.
+A CI conferiu o runtime estático do Windows, as arquiteturas macOS e as
+assinaturas ad hoc. A varredura em hosts nativos Windows/macOS, a reprodução e
+o salvamento/restauração de sessão ainda precisam ser confirmados em DAWs.
 
-Baixe os [pacotes de plugins Windows e macOS](https://github.com/lucioaraujo/navalha2-juce/releases/tag/plugins-desktop-v0.2.2-preview.1).
-A release também contém as fontes, informações dos builds e `SHA256SUMS`.
+Baixe os [pacotes de plugins Windows e macOS](https://github.com/lucioaraujo/navalha2-juce/releases/tag/plugins-desktop-v0.2.2-preview.2).
+A release contém arquivos-fonte de cada build, informações dos builds e um
+`SHA256SUMS` combinado. A prévia anterior continua disponível como
+`plugins-desktop-v0.2.2-preview.1` para proveniência.
 
 1. **VST3 no Windows:** feche o host, descompacte o ZIP e copie a pasta inteira
    `Navalha 2.vst3` para `C:\Program Files\Common Files\VST3\`. Pode ser

@@ -14,10 +14,17 @@ python3 -m http.server 8080
 
 Then open `http://127.0.0.1:8080/docs/site/`.
 
-Before public deployment:
+## Public status — 5 December 2026
 
-- enable **Settings → Pages → Source: GitHub Actions** in the repository;
-- run the **Deploy public site** workflow once and confirm its GitHub Pages URL;
+The site is deployed at <https://navalha2.arquiviagem.net/>. It currently
+offers the v0.2.2 standalone for Windows/macOS/Linux, the Linux VST3/LV2
+preview, and the newly published desktop plug-in preview release
+`plugins-desktop-v0.2.2-preview.2` (Windows x64 VST3; macOS Universal 2
+VST3/AU). The desktop plug-in links are being added to the four installation
+routes in the current branch; deploy those page changes after review.
+
+Remaining editorial/site review:
+
 - capture clean JUCE single/dual-monitor screenshots without desktop context;
 - run the HTML/link/accessibility checks and repeat visual checks at mobile,
   tablet and wide desktop widths;
