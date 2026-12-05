@@ -546,17 +546,44 @@ respeitando permissões de áudio e arquivos do navegador.
 
 ### Validação automatizada adicional — pluginval
 
-- Para ampliar a verificação antes do teste em DAW, o workflow agora baixa o
-  `pluginval` estável v1.0.4 com SHA-256 fixado por plataforma e executa
-  strictness 5 contra VST3 no Windows, e VST3/AU no macOS. O nível 5 cobre o
-  conjunto base de compatibilidade de host; no AU, o validator também chama
-  `auval`. O procedimento é automatizado e continua separado do teste de DAW
-  real.
-- Os hashes vêm dos arquivos oficiais do release do Tracktion/pluginval:
-  Windows `c08e61ce…ec715ab`; macOS `3c4c533b…82b29f`. As páginas oficiais
-  descrevem o modo headless, o código de saída por sucesso/falha e a validação
-  VST3/AU.
-- Essa alteração no workflow ainda não foi executada. Próximo passo: rodar uma
-  vez na branch, observar os resultados e, se passar, publicar uma nova revisão
-  da prévia com os builds e checksums correspondentes. A verificação em DAW
-  Windows/macOS continua pendente.
+- O run [47439269581](https://github.com/lucioaraujo/navalha2-juce/actions/runs/47439269581)
+  compilou Windows x64 VST3 e macOS Universal 2 VST3/AU; as verificações de
+  runtime estático, arquitetura, deployment target e assinatura passaram. A
+  etapa `pluginval` 1.0.4 falhou ao instanciar os dois bundles VST3
+  (Windows e macOS: `Unable to load VST-3 plug-in file`; o job macOS parou antes
+  de validar AU). O plugin foi descoberto e identificado como Navalha 2 v0.2.2,
+  mas não criado pelo host de teste. Portanto, esses resultados não demonstram
+  incompatibilidade de áudio nem validação bem-sucedida.
+- Diagnóstico: `pluginval` 1.0.4 foi construído com JUCE 8.0.3, enquanto os
+  plugins são compilados com JUCE 9.0.3. O [release oficial v2.0.0-beta3](https://github.com/Tracktion/pluginval/releases/tag/v2.0.0-beta3)
+  usa JUCE 9.0.3 e mantém suporte headless a VST3/AU; a hipótese é que a
+  diferença de versão tenha causado a falha de carregamento, mas isso só será
+  confirmado se a nova execução conseguir abrir os bundles. A beta é
+  pré-release; foi escolhida para alinhar a versão do host de validação à do
+  plugin, não como dependência do produto distribuído.
+- O workflow foi atualizado para `pluginval validate --strictness-level 5`
+  com o beta3 e hashes verificados localmente nos arquivos oficiais: Windows
+  `da158e918b60430c6a5223cd99cc2e746bda604e583258c400898caf4e95c523`;
+  macOS `d13c260110e9a1d375e9130e79d20439dcdc9f7d0cfcad74a29197dd78d84ac3`.
+  O nível 5 é indicado pelo projeto como nível inicial para compatibilidade de
+  host; no AU o validator também executa `auval`. Mesmo se passar, isso não
+  substitui abertura, reprodução e round-trip de estado A/B em DAW real.
+- Próximo passo: repetir uma execução manual após publicar a correção do
+  workflow na branch e avaliar logs e relatórios. Manter a pré-release atual
+  sem alegar validação do host enquanto isso; Windows/macOS ainda precisam de
+  teste em DAW nativa.
+
+### Retomada — 5 de dezembro de 2026
+
+- CI confirmou que ambos os builds desktop passam até o carregamento do plugin.
+  A validação falhou usando `pluginval` 1.0.4, compilado com JUCE 8.0.3,
+  contra bundles JUCE 9.0.3. Atualizado o workflow para `pluginval` 2.0.0-beta3,
+  que também usa JUCE 9.0.3; os pacotes oficiais Windows/macOS foram baixados e
+  seus SHA-256 conferidos localmente.
+- Alterados `.github/workflows/package-desktop-plugins.yml` e este plano. A
+  correção ainda precisa ser executada em CI. Nenhuma nova pré-release ou
+  publicação do site foi criada nesta etapa; manter os links já publicados e o
+  rótulo de prévia até a validação automatizada e os testes em DAW nativa.
+- Próximo passo: executar uma vez o workflow corrigido, inspecionar cada etapa
+  e resolver os eventuais erros de carregamento/compatibilidade antes de
+  atualizar a release. O teste manual Windows/macOS continua pendente.

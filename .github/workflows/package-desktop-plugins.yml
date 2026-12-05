@@ -61,19 +61,19 @@ jobs:
           $bad = $deps | Select-String -Pattern 'VCRUNTIME|MSVCP|api-ms-win-crt'
           if ($bad) { throw "VST3 depends on dynamic Visual C++ runtime: $bad" }
 
-      - name: Validate VST3 with pluginval 1.0.4
+      - name: Validate VST3 with pluginval 2.0.0-beta3
         shell: pwsh
         run: |
-          $url = 'https://github.com/Tracktion/pluginval/releases/download/v1.0.4/pluginval_Windows.zip'
+          $url = 'https://github.com/Tracktion/pluginval/releases/download/v2.0.0-beta3/pluginval_Windows.zip'
           Invoke-WebRequest -Uri $url -OutFile pluginval_Windows.zip
-          $expected = 'c08e61ce3b96db41636f8ec7e76f4c7e2c13ebdac7fa1b5a1f52b4f32ec715ab'
+          $expected = 'da158e918b60430c6a5223cd99cc2e746bda604e583258c400898caf4e95c523'
           $actual = (Get-FileHash pluginval_Windows.zip -Algorithm SHA256).Hash.ToLowerInvariant()
           if ($actual -ne $expected) { throw "pluginval SHA-256 mismatch: $actual" }
           Expand-Archive -Path pluginval_Windows.zip -DestinationPath pluginval-tool
           $validator = Join-Path (Resolve-Path pluginval-tool) 'pluginval.exe'
           $bundle = Join-Path (Resolve-Path build) 'src/app/Navalha2Plugin_artefacts/Release/VST3/Navalha 2.vst3'
           if (-not (Test-Path -LiteralPath $bundle -PathType Container)) { throw "VST3 bundle not found: $bundle" }
-          & $validator --strictness-level 5 $bundle
+          & $validator validate --strictness-level 5 $bundle
           if ($LASTEXITCODE -ne 0) { throw "pluginval failed with exit code $LASTEXITCODE" }
 
       - name: Package VST3 and source archives
@@ -161,18 +161,18 @@ jobs:
             fi
           done
 
-      - name: Validate VST3 and AU with pluginval 1.0.4
+      - name: Validate VST3 and AU with pluginval 2.0.0-beta3
         shell: bash
         run: |
           set -euo pipefail
           curl --fail --location --silent --show-error \
-            https://github.com/Tracktion/pluginval/releases/download/v1.0.4/pluginval_macOS.zip \
+            https://github.com/Tracktion/pluginval/releases/download/v2.0.0-beta3/pluginval_macOS.zip \
             --output pluginval_macOS.zip
-          echo '3c4c533bda0c5059eea3ddaea752d757ee2025041f0f47e6bcb0e87f6082b29f  pluginval_macOS.zip' | shasum --check --status
+          echo 'd13c260110e9a1d375e9130e79d20439dcdc9f7d0cfcad74a29197dd78d84ac3  pluginval_macOS.zip' | shasum --check --status
           ditto -x -k pluginval_macOS.zip pluginval-tool
           validator=pluginval-tool/pluginval.app/Contents/MacOS/pluginval
-          "$validator" --strictness-level 5 'build/src/app/Navalha2Plugin_artefacts/Release/VST3/Navalha 2.vst3'
-          "$validator" --strictness-level 5 'build/src/app/Navalha2Plugin_artefacts/Release/AU/Navalha 2.component'
+          "$validator" validate --strictness-level 5 'build/src/app/Navalha2Plugin_artefacts/Release/VST3/Navalha 2.vst3'
+          "$validator" validate --strictness-level 5 'build/src/app/Navalha2Plugin_artefacts/Release/AU/Navalha 2.component'
 
       - name: Package VST3, AU, and source archives
         run: >
