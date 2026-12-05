@@ -145,6 +145,13 @@ estéreo completamente separados: `StereoSourceMixer` (fontes A/B, com
 Mutar/solar a fonte A ou B no MIXER principal não afeta vozes virtuais
 mesmo que apontem para a mesma fonte de áudio.
 
+O PAN A/B preserva a regra estéreo do `StereoPannerNode` usado pela versão
+PD/Web: no centro mantém L/R; deslocado à esquerda cruza parte de R para L e
+atenua R pela curva equal-power; à direita faz a operação simétrica; nos
+extremos soma os dois canais no lado escolhido. WIDTH é aplicado antes do PAN.
+As quatro contribuições usam rampas de 15 ms. O core testa centro, extremos,
+valores intermediários e persistência dos parâmetros no comando do mixer.
+
 ### 3.5 — Offline é outro motor, não uma derivação deste
 
 TRACK MASTER, Album Project e Mastering A/B (`MasteringProcessor`,

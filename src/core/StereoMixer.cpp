@@ -6,6 +6,41 @@
 
 namespace navalha
 {
+namespace
+{
+struct StereoPanGains
+{
+    float leftDirect;
+    float rightToLeft;
+    float rightDirect;
+    float leftToRight;
+};
+
+// Match the legacy Web Audio StereoPannerNode mapping for stereo input. The
+// coefficients are calculated on parameter changes, then smoothed by the
+// existing 15 ms ramps instead of evaluating trigonometry per sample.
+StereoPanGains stereoPanGains(float pan) noexcept
+{
+    pan = std::clamp(pan, -1.0F, 1.0F);
+    if (pan == 0.0F)
+        return {1.0F, 0.0F, 1.0F, 0.0F};
+    if (pan <= -1.0F)
+        return {1.0F, 1.0F, 0.0F, 0.0F};
+    if (pan >= 1.0F)
+        return {0.0F, 0.0F, 1.0F, 1.0F};
+
+    constexpr auto halfPi = 1.57079632679489661923F;
+    if (pan < 0.0F)
+    {
+        const auto angle = (pan + 1.0F) * halfPi;
+        return {1.0F, std::cos(angle), std::sin(angle), 0.0F};
+    }
+
+    const auto angle = pan * halfPi;
+    return {std::cos(angle), 0.0F, 1.0F, std::sin(angle)};
+}
+}
+
 void LinearRamp::prepare(double sampleRate, double rampSeconds)
 {
     if (!std::isfinite(sampleRate) || sampleRate <= 0.0)
@@ -55,9 +90,11 @@ float LinearRamp::current() const noexcept
 void StereoChannelProcessor::prepare(double sampleRate, double rampSeconds)
 {
     levelRamp.prepare(sampleRate, rampSeconds);
-    leftPanRamp.prepare(sampleRate, rampSeconds);
-    rightPanRamp.prepare(sampleRate, rampSeconds);
     widthRamp.prepare(sampleRate, rampSeconds);
+    leftDirectPanRamp.prepare(sampleRate, rampSeconds);
+    leftCrossPanRamp.prepare(sampleRate, rampSeconds);
+    rightDirectPanRamp.prepare(sampleRate, rampSeconds);
+    rightCrossPanRamp.prepare(sampleRate, rampSeconds);
 }
 
 void StereoChannelProcessor::reset(float level, float pan, float width) noexcept
@@ -65,10 +102,13 @@ void StereoChannelProcessor::reset(float level, float pan, float width) noexcept
     level = std::clamp(level, 0.0F, 1.25F);
     pan = std::clamp(pan, -1.0F, 1.0F);
     width = std::clamp(width, 0.0F, 2.0F);
+    const auto panGains = stereoPanGains(pan);
 
     levelRamp.reset(level);
-    leftPanRamp.reset(pan <= 0.0F ? 1.0F : 1.0F - pan);
-    rightPanRamp.reset(pan >= 0.0F ? 1.0F : 1.0F + pan);
+    leftDirectPanRamp.reset(panGains.leftDirect);
+    leftCrossPanRamp.reset(panGains.rightToLeft);
+    rightDirectPanRamp.reset(panGains.rightDirect);
+    rightCrossPanRamp.reset(panGains.leftToRight);
     widthRamp.reset(width);
 }
 
@@ -77,10 +117,13 @@ void StereoChannelProcessor::setParameters(float level, float pan, float width) 
     level = std::clamp(level, 0.0F, 1.25F);
     pan = std::clamp(pan, -1.0F, 1.0F);
     width = std::clamp(width, 0.0F, 2.0F);
+    const auto panGains = stereoPanGains(pan);
 
     levelRamp.setTarget(level);
-    leftPanRamp.setTarget(pan <= 0.0F ? 1.0F : 1.0F - pan);
-    rightPanRamp.setTarget(pan >= 0.0F ? 1.0F : 1.0F + pan);
+    leftDirectPanRamp.setTarget(panGains.leftDirect);
+    leftCrossPanRamp.setTarget(panGains.rightToLeft);
+    rightDirectPanRamp.setTarget(panGains.rightDirect);
+    rightCrossPanRamp.setTarget(panGains.leftToRight);
     widthRamp.setTarget(width);
 }
 
@@ -90,10 +133,15 @@ StereoSample StereoChannelProcessor::process(StereoSample input) noexcept
     const auto side = (input.left - input.right) * 0.5F * widthRamp.next();
     const auto level = levelRamp.next();
 
-    return {
-        (middle + side) * leftPanRamp.next() * level,
-        (middle - side) * rightPanRamp.next() * level
-    };
+    const auto left = middle + side;
+    const auto right = middle - side;
+    const auto leftDirect = leftDirectPanRamp.next();
+    const auto rightToLeft = leftCrossPanRamp.next();
+    const auto rightDirect = rightDirectPanRamp.next();
+    const auto leftToRight = rightCrossPanRamp.next();
+
+    return {(left * leftDirect + right * rightToLeft) * level,
+            (right * rightDirect + left * leftToRight) * level};
 }
 
 void StereoSourceMixer::prepare(double sampleRate, double rampSeconds)

@@ -668,3 +668,45 @@ respeitando permissões de áudio e arquivos do navegador.
 - Próximo passo: executar pluginval novamente em Windows/macOS. Se os gates
   passarem, testar o bundle corrigido em host e revisar o fluxo de estado; só
   então preparar os previews desktop.
+
+### Diagnóstico dos gates VST3/AU — 5 de dezembro de 2026
+
+- O run [47559995431](https://github.com/lucioaraujo/navalha2-juce/actions/runs/47559995431)
+  confirmou que o VST3 Windows passou a validação interna e o `vst3 validator`
+  (`SUCCESS`, código 0), inclusive com programa nomeado. O job ainda falhou
+  depois disso: o wrapper PowerShell recebeu `$LASTEXITCODE` vazio e tratou o
+  valor como falha. A checagem foi trocada para `Start-Process -Wait -PassThru`
+  e compara o `ExitCode` explícito; validar no próximo CI.
+- No macOS, o VST3 passou. O AU foi entregue ao pluginval pelo caminho do build,
+  mas o Audio Unit Component Manager não o havia registrado no sistema, então
+  o pluginval reportou `No types found`. O workflow agora copia o bundle para
+  `~/Library/Audio/Plug-Ins/Components`, reinicia o `AudioComponentRegistrar`
+  e executa `auval -v aumu Nvl2 Nv2a` antes do pluginval. O pluginval recebe o
+  caminho instalado. Confirmar no próximo runner macOS; não há ainda pacote AU
+  publicado.
+- Próximo passo: revisar os dois jobs após a mudança do workflow. Só montar os
+  artifacts quando os gates Windows VST3, macOS VST3 e AU passarem.
+
+### Revisão do PAN estéreo — 5 de dezembro de 2026
+
+- A conferência do fluxo comparou `AudioEngine::syncMixerParameters()` e
+  `StereoSourceMixer` com a implementação PD/Web (`StereoPannerNode`). O
+  controle A/B chegava corretamente ao motor e era persistido, mas o DSP JUCE
+  tratava PAN como atenuação de canal, enquanto a versão PD/Web desloca a
+  imagem estéreo com crossfeed equal-power. Nos extremos, o código anterior
+  descartava um dos canais em vez de somar L/R no lado escolhido.
+- `StereoChannelProcessor` agora usa a mesma curva estéreo que a versão PD/Web
+  após WIDTH: centro transparente, crossfeed progressivo ao deslocar e soma
+  dos dois canais no extremo escolhido. Os quatro coeficientes permanecem
+  suavizados pelas rampas existentes de 15 ms; seno/cosseno são calculados em
+  atualizações de parâmetros, não por amostra.
+- `tests/SessionModelTests.cpp` cobre centro, PAN total à esquerda/direita,
+  posições intermediárias e o estado persistido pelo comando do mixer.
+  `./test_core.sh` passou: `Navalha JUCE migration core contracts: OK`.
+  O alvo VST3 Linux Release também foi religado com sucesso no checkout de
+  build JUCE 8.0.13.
+  Isso valida as saídas numéricas e o contrato do core; ainda não substitui
+  audição A/B no Ardour ou teste manual do controle na interface.
+- O detalhe do algoritmo foi registrado em `docs/FLUXO_DE_SINAL.md`. A
+  próxima validação em host deve escutar fonte estéreo com correlação conhecida
+  em center/left/right, e checar que a interface mostra os valores salvos.

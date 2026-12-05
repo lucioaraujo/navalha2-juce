@@ -73,8 +73,15 @@ jobs:
           $validator = Join-Path (Resolve-Path pluginval-tool) 'pluginval.exe'
           $bundle = Join-Path (Resolve-Path build) 'src/app/Navalha2Plugin_artefacts/Release/VST3/Navalha 2.vst3'
           if (-not (Test-Path -LiteralPath $bundle -PathType Container)) { throw "VST3 bundle not found: $bundle" }
-          & $validator validate --strictness-level 5 $bundle
-          if ($LASTEXITCODE -ne 0) { throw "pluginval failed with exit code $LASTEXITCODE" }
+          $arguments = 'validate --strictness-level 5 "{0}"' -f $bundle
+          $stdout = Join-Path $env:RUNNER_TEMP 'pluginval.stdout.log'
+          $stderr = Join-Path $env:RUNNER_TEMP 'pluginval.stderr.log'
+          $validation = Start-Process -FilePath $validator -ArgumentList $arguments `
+            -RedirectStandardOutput $stdout -RedirectStandardError $stderr `
+            -NoNewWindow -Wait -PassThru
+          if (Test-Path $stdout) { Get-Content $stdout }
+          if (Test-Path $stderr) { Get-Content $stderr }
+          if ($validation.ExitCode -ne 0) { throw "pluginval failed with exit code $($validation.ExitCode)" }
 
       - name: Package VST3 and source archives
         run: >
@@ -161,6 +168,18 @@ jobs:
             fi
           done
 
+      - name: Register AU component for validation
+        shell: bash
+        run: |
+          set -euo pipefail
+          component='build/src/app/Navalha2Plugin_artefacts/Release/AU/Navalha 2.component'
+          destination="$HOME/Library/Audio/Plug-Ins/Components/Navalha 2.component"
+          test -d "$component"
+          mkdir -p "$(dirname "$destination")"
+          ditto "$component" "$destination"
+          killall -9 AudioComponentRegistrar || true
+          xcrun auval -v aumu Nvl2 Nv2a
+
       - name: Validate VST3 and AU with pluginval 2.0.0-beta3
         shell: bash
         run: |
@@ -172,7 +191,7 @@ jobs:
           ditto -x -k pluginval_macOS.zip pluginval-tool
           validator=pluginval-tool/pluginval.app/Contents/MacOS/pluginval
           "$validator" validate --strictness-level 5 'build/src/app/Navalha2Plugin_artefacts/Release/VST3/Navalha 2.vst3'
-          "$validator" validate --strictness-level 5 'build/src/app/Navalha2Plugin_artefacts/Release/AU/Navalha 2.component'
+          "$validator" validate --strictness-level 5 "$HOME/Library/Audio/Plug-Ins/Components/Navalha 2.component"
 
       - name: Package VST3, AU, and source archives
         run: >

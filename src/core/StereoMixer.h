@@ -37,8 +37,10 @@ public:
 
 private:
     LinearRamp levelRamp;
-    LinearRamp leftPanRamp;
-    LinearRamp rightPanRamp;
+    LinearRamp leftDirectPanRamp;
+    LinearRamp leftCrossPanRamp;
+    LinearRamp rightDirectPanRamp;
+    LinearRamp rightCrossPanRamp;
     LinearRamp widthRamp;
 };
 
