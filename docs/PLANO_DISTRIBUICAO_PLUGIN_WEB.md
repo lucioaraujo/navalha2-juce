@@ -784,3 +784,23 @@ respeitando permissões de áudio e arquivos do navegador.
   desktop. Os quatro textos foram corrigidos para apontar somente ao guia Linux
   disponível. `git diff --check` passou e não restaram referências à âncora
   removida ou à prévia desktop nessas rotas.
+
+### Deploy público após integração — 5 de dezembro de 2026
+
+- PR #1 foi integrado em `main` pelo squash commit `d797d65`. O deploy Pages
+  [47574755694](https://github.com/lucioaraujo/navalha2-juce/actions/runs/47574755694)
+  concluiu com sucesso.
+- A consulta pós-deploy recebeu HTTP 200 para homepage, instalação e tutorial
+  EN/PT/FR/ES. A página pública ainda oferece plugins Linux e o standalone
+  desktop; não oferece pacotes VST3/AU Windows/macOS. O tutorial nos quatro
+  idiomas aponta para a âncora Linux válida e não contém o link desktop removido.
+- O sitemap público foi atualizado e não lista `relatorio-migracao.html`. A
+  busca nas rotas baixadas não encontrou estados `IN VALIDATION`/`NEXT`, a
+  âncora antiga nem a referência ao relatório. O conteúdo de homepage mantém a
+  disponibilidade real do standalone em Windows/macOS e liga a prévia de
+  plugins Linux.
+- Próximo marco: validar abrir, reproduzir e salvar/restaurar A/B em DAW
+  Windows/macOS; então promover os artifacts automatizados da run
+  `47573698637` a uma pré-release com checksums, ou manter os downloads desktop
+  ocultos caso a validação de host encontre incompatibilidades. Em paralelo,
+  concluir audição manual do PAN no Ardour.
