@@ -452,21 +452,24 @@
     "Implemented features": "Recursos implementados",
     "Download the desktop app ↓": "Baixar o aplicativo desktop ↓",
     "Desktop v0.2.2 for Windows, macOS and Linux.": "Desktop v0.2.2 para Windows, macOS e Linux.",
-    "Linux plug-in preview": "Prévia dos plugins no Linux"
+    "Windows/macOS plug-ins": "Plugins para Windows/macOS",
+    "Linux plug-ins": "Plugins para Linux"
   });
   Object.assign(window.NavalhaSiteLocales.fr, {
     "Tutorial": "Tutoriel",
     "Implemented features": "Fonctionnalités disponibles",
     "Download the desktop app ↓": "Télécharger l’application ↓",
     "Desktop v0.2.2 for Windows, macOS and Linux.": "Version de bureau v0.2.2 pour Windows, macOS et Linux.",
-    "Linux plug-in preview": "Préversion des plug-ins Linux"
+    "Windows/macOS plug-ins": "Plug-ins Windows/macOS",
+    "Linux plug-ins": "Plug-ins Linux"
   });
   Object.assign(window.NavalhaSiteLocales.es, {
     "Installation": "Instalación",
     "Implemented features": "Funciones implementadas",
     "Download the desktop app ↓": "Descargar la aplicación de escritorio ↓",
     "Desktop v0.2.2 for Windows, macOS and Linux.": "Versión de escritorio v0.2.2 para Windows, macOS y Linux.",
-    "Linux plug-in preview": "Versión de prueba de plugins para Linux",
+    "Windows/macOS plug-ins": "Plugins para Windows/macOS",
+    "Linux plug-ins": "Plugins para Linux",
     "Navalha 2 source code: GPL-3.0-or-later. JUCE 9.0.3 is obtained separately under AGPL-3.0-only or a commercial JUCE license. See the license terms before distributing binaries.": "Código fuente de Navalha 2: GPL-3.0 o posterior. JUCE 9.0.3 se obtiene por separado bajo AGPL-3.0 únicamente o una licencia JUCE comercial. Consulte los términos de la licencia antes de distribuir archivos binarios."
   });
 })();

@@ -120,7 +120,7 @@
   <article class="page-learn"><h3>Linux</h3><p>Usa .deb en Ubuntu, Debian o Mint. En otras distribuciones, usa AppImage o .tar.gz.</p>
   <div class="page-downloads"><a class="button button-primary" href="https://github.com/lucioaraujo/navalha2-juce/releases/download/v0.2.2/navalha2_0.2.2_x86_64.deb">.deb</a> <a class="button" href="https://github.com/lucioaraujo/navalha2-juce/releases/download/v0.2.2/navalha2-0.2.2-linux-x86_64.AppImage">AppImage</a> <a class="button" href="https://github.com/lucioaraujo/navalha2-juce/releases/download/v0.2.2/navalha2-0.2.2-linux-x86_64.tar.gz">.tar.gz</a></div></article>
 </div>
-<p><a href="#plugins">Versión de prueba de plugins para Linux</a> · <a href="#browser">Edición Pure Data/Web</a></p></section>
+<p><a href="#desktop-plugins">Versión de prueba de plugins para Windows/macOS</a> · <a href="#plugins">Versión de prueba de plugins para Linux</a> · <a href="#browser">Edición Pure Data/Web</a></p></section>
 <section class="page-section"><h2>Windows</h2><ol><li>Descarga <code>navalha2-&lt;versión&gt;-win64.exe</code> y ábrelo.</li><li>Windows muestra <strong>"Windows protegió su PC"</strong>: haz clic en <strong>"Más información"</strong> y luego en <strong>"Ejecutar de todas formas"</strong>.</li><li>Si Windows pide permiso de administrador, haz clic en <strong>"Sí"</strong>.</li><li>Haz clic en <strong>"Siguiente"</strong> hasta el final. Navalha 2 queda en el menú Inicio y en el escritorio; cada versión nueva reemplaza a la anterior.</li></ol>
 <p><strong>Sin instalar:</strong> descomprime <code>navalha2-&lt;versión&gt;-win64.zip</code> y abre <code>Navalha 2.exe</code>.</p></section>
 <section class="page-section"><h2>macOS</h2><ol><li>Descarga <code>navalha2-&lt;versión&gt;-Darwin.dmg</code>. Sirve para Mac Intel y Apple Silicon.</li><li>Ábrelo y arrastra Navalha 2 a <strong>Aplicaciones</strong>.</li><li>Abre la app. La primera vez, macOS la bloquea, porque tiene firma ad hoc, sin el Developer ID de pago de Apple. Haz clic en <strong>"OK"</strong>.</li><li>Autoriza la app una vez: en <strong>Ajustes del Sistema → Privacidad y seguridad</strong>, haz clic en <strong>"Abrir igualmente"</strong> y confirma. En macOS 14 o anterior: clic derecho en la app en el Finder → <strong>Abrir → Abrir</strong>.</li><li>En la primera grabación por el micrófono o una interfaz de audio, macOS pide permiso: autorízalo.</li></ol>
@@ -139,6 +139,20 @@
   <li>Cierra el anfitrión, descomprime el paquete y copia la carpeta completa del plugin en el destino de su formato. <code>Navalha 2.vst3</code> → <code>~/.vst3/</code> · <code>Navalha 2.lv2</code> → <code>~/.lv2/</code>.</li>
   <li>Vuelve a buscar plugins en Ardour o en tu DAW. Añade Navalha 2 a la pista y haz doble clic en el bloque del plugin para abrir el editor.</li>
   <li>Carga un WAV, AIFF, FLAC, Ogg Vorbis o MP3 en A o B. Elige un patrón que use la fuente cargada y pulsa PLAY en Navalha. Conecta la salida principal del anfitrión a la salida estéreo y guarda la sesión para conservar las dos fuentes.</li>
+</ol></section>
+<section class="page-section" id="desktop-plugins"><h2>Versión de prueba de plugins para Windows y macOS</h2>
+<p>VST3 para Windows x64 y VST3/Audio Unit Universal 2 para macOS. Los bundles de macOS funcionan en Intel (macOS 10.15+) y Apple Silicon (macOS 11+).</p>
+<div class="page-downloads">
+  <a class="button button-primary" href="https://github.com/lucioaraujo/navalha2-juce/releases/download/plugins-desktop-v0.2.2-preview.2/navalha2-0.2.2-preview-windows-x64-vst3.zip">Windows · VST3</a>
+  <a class="button button-primary" href="https://github.com/lucioaraujo/navalha2-juce/releases/download/plugins-desktop-v0.2.2-preview.2/navalha2-0.2.2-preview-macos-universal-vst3.zip">macOS · VST3</a>
+  <a class="button button-primary" href="https://github.com/lucioaraujo/navalha2-juce/releases/download/plugins-desktop-v0.2.2-preview.2/navalha2-0.2.2-preview-macos-universal-au.zip">macOS · Audio Unit</a>
+  <a class="button" href="https://github.com/lucioaraujo/navalha2-juce/releases/download/plugins-desktop-v0.2.2-preview.2/SHA256SUMS">SHA256SUMS</a>
+</div>
+<p><a href="https://github.com/lucioaraujo/navalha2-juce/releases/tag/plugins-desktop-v0.2.2-preview.2">Archivos de código fuente, información de compilación y licencias</a>. Los bundles de plugin para macOS tienen firma ad hoc y no están notarizados.</p>
+<ol>
+  <li>Cierra la DAW antes de instalar. Descomprime el paquete y copia el bundle completo <code>Navalha 2.vst3</code> en Windows a <code>C:\Program Files\Common Files\VST3\</code>; en macOS, a <code>~/Library/Audio/Plug-Ins/VST3/</code>.</li>
+  <li>Para Audio Unit, copia el bundle completo <code>Navalha 2.component</code> a <code>~/Library/Audio/Plug-Ins/Components/</code>. Si macOS impide que la DAW detecte el bundle descargado, quita el atributo de cuarentena con <code>xattr -dr com.apple.quarantine "$HOME/Library/Audio/Plug-Ins/VST3/Navalha 2.vst3"</code> (usa la ruta Components para AU).</li>
+  <li>Reinicia la DAW o vuelve a buscar plugins. Añade Navalha 2 a una pista de instrumento, abre el editor, carga audio en Source A y Source B, elige un patrón y pulsa PLAY en el plugin. Guarda la sesión de la DAW para conservar las dos fuentes.</li>
 </ol></section>
 <section class="page-section" id="browser"><h2>Edición para navegador</h2>
 <p>La edición Pure Data/Web tiene sus propias instrucciones. <a href="https://github.com/lucioaraujo/navalha2-pd">Proyecto Pure Data/Web</a>.</p></section>
