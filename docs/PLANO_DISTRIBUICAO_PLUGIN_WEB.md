@@ -779,3 +779,8 @@ respeitando permissões de áudio e arquivos do navegador.
   hosts estiverem disponíveis e então promover pacotes e links com proveniência
   e checksums correspondentes. A validação auditiva manual do PAN no Ardour
   também permanece aberta; os testes de core já cobrem o algoritmo e o estado.
+- A varredura das páginas encontrou links de tutorial EN/PT/FR/ES para a âncora
+  `#desktop-plugins`, que não existe mais depois da retirada dos downloads
+  desktop. Os quatro textos foram corrigidos para apontar somente ao guia Linux
+  disponível. `git diff --check` passou e não restaram referências à âncora
+  removida ou à prévia desktop nessas rotas.
