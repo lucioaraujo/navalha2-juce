@@ -34,9 +34,6 @@ GRUPOS = [
         {"arquivo": "es/index.html", "url": "es/", "lang": "es"},
     ],
     [
-        {"arquivo": "relatorio-migracao.html", "url": "relatorio-migracao.html", "lang": "pt-BR"},
-    ],
-    [
         {"arquivo": "tutorial.html", "url": "tutorial.html", "lang": "en"},
         {"arquivo": "pt/tutorial.html", "url": "pt/tutorial.html", "lang": "pt"},
         {"arquivo": "fr/tutorial.html", "url": "fr/tutorial.html", "lang": "fr"},

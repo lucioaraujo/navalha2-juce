@@ -85,7 +85,10 @@ setting.
 The public product pages describe implemented capabilities and available
 downloads only. Development status, validation records and future work belong
 in the repository's internal documentation, not the public feature overview.
-PD/web v0.28.1 remains linked as a related instrument and historical reference.
+The historical `relatorio-migracao.html` remains in the source checkout for
+provenance, is marked `noindex`, and is excluded from the deployed artifact and
+sitemap because it contains superseded review states. PD/web v0.28.1 remains
+linked as a related instrument and historical reference.
 
 ## Search and sharing metadata — `seo.py`
 

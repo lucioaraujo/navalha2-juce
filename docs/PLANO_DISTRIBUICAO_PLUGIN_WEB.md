@@ -710,3 +710,17 @@ respeitando permissões de áudio e arquivos do navegador.
 - O detalhe do algoritmo foi registrado em `docs/FLUXO_DE_SINAL.md`. A
   próxima validação em host deve escutar fonte estéreo com correlação conhecida
   em center/left/right, e checar que a interface mostra os valores salvos.
+
+### Auditoria do artefato web — 5 de dezembro de 2026
+
+- Objetivo: manter nas rotas públicas somente capacidades implementadas.
+- Encontrado: `relatorio-migracao.html`, sem link na navegação principal, ainda
+  constava no sitemap e exibia estados antigos de revisão humana e aprovação.
+- Mudança: o workflow Pages agora prepara `site-dist` sem esse relatório; o
+  sitemap deixou de listá-lo e a cópia-fonte histórica recebeu `noindex`. O
+  conteúdo permanece no checkout para proveniência. As páginas de produto,
+  tutorial, aprendizagem e instalação nos quatro idiomas continuam no artefato.
+- Verificações: `gerar_idiomas.py --check`, `seo.py --verificar`, parsing do
+  workflow Pages, busca dos estados de roadmap nas rotas públicas e confirmação
+  de ausência do relatório no sitemap passaram. Ainda não há deploy; a mudança
+  depende de merge em `main` e execução do workflow Pages.
