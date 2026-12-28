@@ -63,7 +63,8 @@ enum class EngineCommandType
     restoreAssistedCuts,
     setMotifLocks,
     startRecording,
-    stopRecording
+    stopRecording,
+    setPatternMemory
 };
 
 enum class VirtualVoiceProperty

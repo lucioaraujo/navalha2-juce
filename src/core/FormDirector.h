@@ -89,6 +89,8 @@ public:
     [[nodiscard]] bool duplicateScene();
     [[nodiscard]] bool deleteScene() noexcept;
     [[nodiscard]] bool moveScene(int delta) noexcept;
+    [[nodiscard]] bool replaceScene(
+        std::size_t index, FormScene scene, bool recordHistory = false);
     [[nodiscard]] bool replaceCurrentScene(
         FormScene scene, bool recordHistory = false);
     [[nodiscard]] bool toggleCurrentLock() noexcept;

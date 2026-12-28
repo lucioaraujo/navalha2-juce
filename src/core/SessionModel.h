@@ -25,6 +25,9 @@ struct Slice
     [[nodiscard]] bool isValid() const noexcept;
 };
 
+[[nodiscard]] Slice sliceBounds(std::span<const Slice> slices) noexcept;
+[[nodiscard]] Slice sliceEndpointRegion(std::span<const Slice> slices) noexcept;
+
 class SliceBank
 {
 public:
@@ -42,6 +45,18 @@ public:
     [[nodiscard]] std::span<const Slice> slices() const noexcept;
     [[nodiscard]] std::size_t size() const noexcept;
     [[nodiscard]] std::size_t bladeCutCount() const noexcept;
+    [[nodiscard]] Slice bladeRegion() const noexcept { return {regionStart, regionEnd}; }
+    [[nodiscard]] std::span<const double> bladeBoundaries() const noexcept
+    {
+        return {sliceCuts.data(), cutCount};
+    }
+    [[nodiscard]] std::span<const double> bladeHistory() const noexcept
+    {
+        return {manualCutHistory.data(), manualCutCount};
+    }
+    [[nodiscard]] bool restoreBladeState(
+        Slice region, std::span<const double> boundaries,
+        std::span<const double> history) noexcept;
 
 private:
     void rebuildBladeSlices() noexcept;

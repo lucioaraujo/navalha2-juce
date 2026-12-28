@@ -1,0 +1,651 @@
+<!doctype html>
+<html lang="pt">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Navalha 2 no navegador. Recorte e recombine duas fontes sonoras.">
+  <title>Navalha 2 · Instrumento</title>
+  <link rel="icon" href="navalha2-app-icon.png">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="instrument.js"></script>
+</head>
+<body>
+  <nav id="workspace-nav" class="mode-nav" aria-label="Modos de trabalho">
+    <button type="button" data-workspace="edit" aria-pressed="false">EDITAR / PREPARAR</button>
+    <button type="button" data-workspace="compose" aria-pressed="false">COMPOR / FORMA</button>
+    <button type="button" data-workspace="play" aria-pressed="false">TOCAR / PERFORMAR</button>
+    <button type="button" data-workspace="mix" aria-pressed="false">MIX / VOZES</button>
+    <button type="button" data-workspace="takes" aria-pressed="false">TAKES / MASTER</button>
+    <span id="single-monitor-label" aria-label="Single monitor mode">SINGLE MONITOR</span>
+  </nav>
+  <header id="instrument-header">
+    <h1><img src="navalha2-header.png" alt="Navalha 2"></h1>
+    <div class="project">
+      <label class="file-label">Abrir projeto <input id="open-project" type="file" accept=".navalha,.zip,application/zip"></label>
+      <button id="save-lightweight" type="button">Salvar projeto .navalha</button>
+      <button id="save" type="button">Salvar neste navegador</button>
+      <button id="save-project" type="button">Exportar projeto ZIP</button>
+      <button id="restore" type="button">Restaurar sessão</button>
+      <button id="demo" type="button">Carregar exemplo</button>
+      <button id="legacy-open" type="button" aria-haspopup="dialog">LEGACY I/O</button>
+      <details id="web-tools-menu">
+        <summary aria-label="Mais opções do instrumento">MAIS</summary>
+      </details>
+      <button id="tutorial-open" type="button">TUTORIAL</button>
+      <button id="about-open" type="button">SOBRE</button>
+      <button id="learn-toggle" type="button" aria-pressed="false">LEARN</button>
+      <label id="language-label">Idioma <select id="language" aria-label="Idioma">
+        <option value="en">EN</option><option value="pt">PT</option>
+        <option value="fr">FR</option><option value="es">ES</option>
+      </select></label>
+    </div>
+    <p id="status" role="status">Abra um áudio em A ou B, ou carregue o exemplo.</p>
+  </header>
+  <main>
+    <div class="workspace">
+      <nav class="rail" aria-label="Seções do instrumento">
+        <a href="#pattern-panel"><span>TOP / TRANSPORT</span></a>
+        <a href="#sources"><span>PREPARE / WAVEFORM</span></a>
+        <a href="#pattern-tools-panel"><span>PERFORM / CREATE</span></a>
+        <a href="#voices-title"><span>VIRTUAL VOICES</span></a>
+      </nav>
+      <div class="deck">
+    <section class="panel" id="pattern-panel" aria-labelledby="pattern-title">
+      <h2 id="pattern-title" class="sequencer-heading">Padrão</h2>
+      <div class="sequencer-controls-main">
+        <label class="range-pair bpm-control">BPM
+          <input id="bpm-slider" type="range" min="20" max="400" step="1" value="120" aria-label="BPM slider">
+          <input id="bpm" type="number" min="20" max="400" value="120" aria-label="BPM value">
+        </label>
+        <label>Divisão <select id="division">
+          <option value="0">1×</option><option value="1">2×</option>
+          <option value="2">3×</option><option value="3">4×</option>
+        </select></label>
+        <label>PATTERN <select id="pattern"></select></label>
+        <label>Timing <select id="timing">
+          <option value="0">GRID</option><option value="1">FREE</option><option value="2">JITTER</option>
+        </select></label>
+        <label class="range-pair pitch-control">Pitch (st)
+          <input id="pitch-slider" type="range" min="-12" max="11" step="1" value="0" aria-label="Pitch slider">
+          <input id="pitch" type="number" min="-12" max="11" value="0" aria-label="Pitch value">
+        </label>
+        <label class="range-pair heritage-control">HERITAGE
+          <input id="pitch-wet" type="range" min="0" max="1" step="0.01" value="0">
+          <input id="pitch-wet-value" type="number" min="0" max="1" step="0.01" value="0" aria-label="Heritage mix value">
+        </label>
+        <div class="heritage-actions">
+          <button id="heritage-toggle" type="button" aria-pressed="false">HERITAGE OFF</button>
+          <button id="pitch-audition" type="button">AUDITION</button>
+        </div>
+        <button id="pitch-zero" type="button" aria-label="Set pitch to zero" aria-pressed="true">0</button>
+      </div>
+      <div class="timing-controls">
+        <label class="range-pair jitter-control">Jitter
+          <input id="jitter-slider" type="range" min="0" max="40" step="0.1" value="18" aria-label="Jitter slider">
+          <input id="jitter" type="number" min="0" max="40" step="0.1" value="18" aria-label="Jitter value">
+        </label>
+        <label>TIMING SEED <input id="timing-seed" type="text" inputmode="text" maxlength="10" value="4E415632"></label>
+        <button id="apply-timing-seed" type="button">APPLY</button>
+        <output id="transport-state" aria-live="off">TRANSPORTE: PARAR</output>
+      </div>
+      <div id="steps"><strong class="steps-heading">STEPS</strong></div>
+    </section>
+    <div id="sources"></div>
+    <div id="slice-editor-panel" aria-label="Editor de fatias"></div>
+    <section class="panel pattern-tools-panel" id="pattern-tools-panel" aria-label="Memória e transformação do padrão">
+      <div class="controls pattern-order" aria-label="Operações de ordem do padrão">
+        <strong>ORDER</strong>
+        <button type="button" data-order="random-a">RANDOM A</button>
+        <button type="button" data-order="random-b">RANDOM B</button>
+        <button type="button" data-order="random-ab">RANDOM A+B</button>
+        <button type="button" data-order="interleave">INTERLEAVE</button>
+        <button type="button" data-order="forward">0 → 7</button>
+        <button type="button" data-order="reverse">7 → 0</button>
+        <button type="button" data-order="zero">ZERO</button>
+        <button type="button" data-order="gap">GAP</button>
+      </div>
+      <div class="controls pattern-tools" aria-label="Memória e transformação do padrão">
+        <strong class="gesture-heading">GESTURES</strong>
+        <label class="memory-step">Passo da memória <select id="memory-step"></select></label>
+        <button id="memory-toggle" type="button" aria-pressed="false">MEMORY OFF</button>
+        <label>Mutation <input id="mutation" type="range" min="0" max="100" value="0"><output id="mutation-value">0</output></label>
+        <label>Erosion <input id="erosion" type="range" min="0" max="100" value="0"><output id="erosion-value">0</output></label>
+        <label>Deconstruct <input id="deconstruct" type="range" min="0" max="100" value="0"><output id="deconstruct-value">0</output></label>
+        <button id="transform-commit" type="button">Commit</button>
+        <button id="transform-restore" type="button">Restore base</button>
+        <div id="gesture-actions"></div>
+      </div>
+    </section>
+    <section class="form-panel" aria-labelledby="form-title">
+      <div class="form-strip">
+        <div class="section-bar form-heading">
+          <h2 id="form-title">FORM</h2>
+          <output id="form-status" aria-live="polite">SCENE 1 · BAR 1</output>
+        </div>
+        <div class="form-row form-transport">
+          <label class="form-value">Scene <select id="form-scene"></select></label>
+          <button id="form-arm" type="button" aria-pressed="false">ARM FORM</button>
+          <button id="form-hold" type="button" aria-pressed="false" disabled>HOLD</button>
+          <button id="form-next" type="button">NEXT</button>
+          <button id="form-reset" type="button">RESET</button>
+          <div class="form-value form-value-pair">
+            <label id="form-bars-label" for="form-bars">Bars</label>
+            <input id="form-bars-slider" type="range" min="1" max="128" step="1" value="4" aria-labelledby="form-bars-label">
+            <input id="form-bars" type="number" min="1" max="128" step="1" value="4" aria-labelledby="form-bars-label">
+          </div>
+          <div class="form-value form-value-pair">
+            <label id="form-energy-label" for="form-energy">Energy</label>
+            <input id="form-energy" type="range" min="0" max="100" step="1" value="22" aria-labelledby="form-energy-label">
+            <input id="form-energy-value" type="number" min="0" max="100" step="1" value="22" aria-labelledby="form-energy-label">
+          </div>
+          <div class="form-value form-value-pair">
+            <label id="form-variation-label" for="form-variation">Variation</label>
+            <input id="form-variation" type="range" min="0" max="100" step="1" value="18" aria-labelledby="form-variation-label">
+            <input id="form-variation-value" type="number" min="0" max="100" step="1" value="18" aria-labelledby="form-variation-label">
+          </div>
+        </div>
+      </div>
+      <section class="panel trace-panel" aria-labelledby="trace-title">
+        <div class="section-bar trace-toolbar">
+          <h2 id="trace-title">XY MOD</h2>
+          <div class="controls">
+            <button id="trace-record" type="button" aria-pressed="false">RECORD TRACE</button>
+            <button id="trace-loop" type="button" aria-pressed="false">TRACE LOOP</button>
+            <button id="trace-clear" type="button">CLEAR</button>
+            <output id="trace-info">0 pts · 0.0 s</output>
+          </div>
+        </div>
+        <canvas id="trace-pad" width="640" height="180" tabindex="0" aria-label="Controle XY de BPM e pitch"></canvas>
+      </section>
+      <div class="form-detail">
+        <div class="form-row form-profile-row">
+          <label class="form-value">Transition <select id="form-transition"></select></label>
+          <label class="form-value">Bank A <select id="form-bank-a"></select></label>
+          <label class="form-value">Bank B <select id="form-bank-b"></select></label>
+          <div class="form-value form-value-pair">
+            <label id="form-density-label" for="form-density">Density</label>
+            <input id="form-density" type="range" min="0" max="100" step="1" value="24" aria-labelledby="form-density-label">
+            <input id="form-density-value" type="number" min="0" max="100" step="1" value="24" aria-labelledby="form-density-label">
+          </div>
+          <div class="form-value form-value-pair">
+            <label id="form-tension-label" for="form-tension">Tension</label>
+            <input id="form-tension" type="range" min="0" max="100" step="1" value="18" aria-labelledby="form-tension-label">
+            <input id="form-tension-value" type="number" min="0" max="100" step="1" value="18" aria-labelledby="form-tension-label">
+          </div>
+          <div class="form-value form-value-pair">
+            <label id="form-stability-label" for="form-stability">Stability</label>
+            <input id="form-stability" type="range" min="0" max="100" step="1" value="78" aria-labelledby="form-stability-label">
+            <input id="form-stability-value" type="number" min="0" max="100" step="1" value="78" aria-labelledby="form-stability-label">
+          </div>
+          <button id="form-lock" type="button" aria-pressed="false">LOCK</button>
+          <button id="form-add" type="button">ADD</button>
+          <button id="form-duplicate" type="button">COPY</button>
+        </div>
+        <div class="form-row form-character-row">
+          <label class="form-value">Name <input id="form-name" type="text" maxlength="36" value="INTRO"></label>
+          <div class="form-value form-value-pair">
+            <label id="form-continuity-label" for="form-continuity">Continuity</label>
+            <input id="form-continuity" type="range" min="0" max="100" step="1" value="82" aria-labelledby="form-continuity-label">
+            <input id="form-continuity-value" type="number" min="0" max="100" step="1" value="82" aria-labelledby="form-continuity-label">
+          </div>
+          <div class="form-value form-value-pair">
+            <label id="form-contrast-label" for="form-contrast">Contrast</label>
+            <input id="form-contrast" type="range" min="0" max="100" step="1" value="24" aria-labelledby="form-contrast-label">
+            <input id="form-contrast-value" type="number" min="0" max="100" step="1" value="24" aria-labelledby="form-contrast-label">
+          </div>
+          <div class="form-value form-value-pair">
+            <label id="form-stereo-label" for="form-stereo">Stereo motion</label>
+            <input id="form-stereo" type="range" min="0" max="100" step="1" value="12" aria-labelledby="form-stereo-label">
+            <input id="form-stereo-value" type="number" min="0" max="100" step="1" value="12" aria-labelledby="form-stereo-label">
+          </div>
+          <button id="form-delete" type="button">DELETE</button>
+          <button id="form-up" type="button" aria-label="Move scene earlier">↑</button>
+          <button id="form-down" type="button" aria-label="Move scene later">↓</button>
+          <button id="form-undo" type="button" disabled>UNDO</button>
+          <button id="form-redo" type="button" disabled>REDO</button>
+          <button id="form-capture-a" type="button" aria-label="CAPTURE A BANK">CAPTURE A</button>
+          <button id="form-capture-b" type="button" aria-label="CAPTURE B BANK">CAPTURE B</button>
+        </div>
+      </div>
+    </section>
+    <section class="panel performance-panel" aria-labelledby="assisted-title">
+      <div class="assisted-options">
+        <h2 id="assisted-title">ASSISTED</h2>
+        <button id="assisted-enable" type="button" aria-pressed="false">AUTO</button>
+        <button id="assisted-repeat" type="button" aria-pressed="true">REPEAT</button>
+        <button data-assisted="chooseSource" type="button" aria-pressed="true">SOURCE</button>
+        <button data-assisted="changeOrder" type="button" aria-pressed="true">PATTERN</button>
+        <button data-assisted="editRegion" type="button" aria-pressed="true">REGION</button>
+        <button data-assisted="applyTransform" type="button" aria-pressed="true">TRANSFORM</button>
+        <button data-assisted="useGaps" type="button" aria-pressed="false">GAPS</button>
+        <button data-assisted="changePitch" type="button" aria-pressed="true">PITCH</button>
+        <button data-assisted="useFragments" type="button" aria-pressed="true">FRAGMENTS</button>
+        <button data-assisted="editSlices" type="button" aria-pressed="false">CUTS</button>
+        <button data-assisted="autoMix" type="button" aria-pressed="false">MIX</button>
+        <button id="assisted-next" type="button">NEXT</button>
+        <button id="assisted-keep" type="button">KEEP CUTS</button>
+        <button id="assisted-restore" type="button">RESTORE CUTS</button>
+      </div>
+      <div class="assisted-settings">
+        <label>Decision seed <input id="assisted-seed" type="text" inputmode="text" maxlength="10" value="4E415632"></label>
+        <button id="assisted-apply-seed" type="button">APPLY SEED</button>
+        <button id="assisted-rewind" type="button">REWIND</button>
+        <div class="assisted-value">
+          <label id="assisted-min-label" for="assisted-min-slider">Minimum BPM</label>
+          <input id="assisted-min-slider" type="range" min="20" max="400" step="1" value="72" aria-labelledby="assisted-min-label">
+          <input id="assisted-min" type="number" min="20" max="400" step="1" value="72" aria-labelledby="assisted-min-label">
+        </div>
+        <div class="assisted-value">
+          <label id="assisted-max-label" for="assisted-max-slider">Maximum BPM</label>
+          <input id="assisted-max-slider" type="range" min="20" max="400" step="1" value="144" aria-labelledby="assisted-max-label">
+          <input id="assisted-max" type="number" min="20" max="400" step="1" value="144" aria-labelledby="assisted-max-label">
+        </div>
+        <div class="assisted-value">
+          <label id="assisted-variation-label" for="assisted-variation">Variation</label>
+          <input id="assisted-variation" type="range" min="0" max="100" step="1" value="48" aria-labelledby="assisted-variation-label">
+          <input id="assisted-variation-value" type="number" min="0" max="100" step="1" value="48" aria-labelledby="assisted-variation-label">
+        </div>
+        <div class="assisted-monitor">
+          <output id="assisted-status" aria-live="polite">AUTO OFF</output>
+          <output id="assisted-rng">CURSOR 0</output>
+        </div>
+      </div>
+      <div class="motif-slots" role="group" aria-labelledby="motif-title">
+        <h2 id="motif-title">MOTIF MEMORY</h2>
+        <button data-motif-slot="0" type="button" aria-label="Slot de memória de motivos 1" aria-pressed="true">1</button>
+        <button data-motif-slot="1" type="button" aria-label="Slot de memória de motivos 2" aria-pressed="false">2</button>
+        <button data-motif-slot="2" type="button" aria-label="Slot de memória de motivos 3" aria-pressed="false">3</button>
+        <button data-motif-slot="3" type="button" aria-label="Slot de memória de motivos 4" aria-pressed="false">4</button>
+        <button data-motif-slot="4" type="button" aria-label="Slot de memória de motivos 5" aria-pressed="false">5</button>
+        <button data-motif-slot="5" type="button" aria-label="Slot de memória de motivos 6" aria-pressed="false">6</button>
+        <button data-motif-slot="6" type="button" aria-label="Slot de memória de motivos 7" aria-pressed="false">7</button>
+        <button data-motif-slot="7" type="button" aria-label="Slot de memória de motivos 8" aria-pressed="false">8</button>
+        <label>Name <input id="motif-name" type="text" maxlength="28" placeholder="MOTIF 01"></label>
+        <button id="motif-capture" type="button">CAPTURE</button>
+        <button id="motif-recall" type="button" disabled>RECALL</button>
+        <button id="motif-vary" type="button" disabled>VARY</button>
+        <button id="motif-delete" type="button" disabled>DELETE</button>
+        <output id="motif-info">EMPTY SLOT</output>
+      </div>
+      <div class="motif-locks" role="group" aria-label="Motif variation locks">
+        <button data-motif-lock="source" type="button" aria-pressed="false">L:SRC</button>
+        <button data-motif-lock="cuts" type="button" aria-pressed="false">L:CUT</button>
+        <button data-motif-lock="pattern" type="button" aria-pressed="false">L:PTN</button>
+        <button data-motif-lock="transform" type="button" aria-pressed="false">L:XFM</button>
+        <button data-motif-lock="pitch" type="button" aria-pressed="false">L:PIT</button>
+        <button data-motif-lock="gap" type="button" aria-pressed="false">L:GAP</button>
+        <button data-motif-lock="mix" type="button" aria-pressed="false">L:MIX</button>
+        <button data-motif-lock="voices" type="button" aria-pressed="false">L:VOX</button>
+      </div>
+      <section class="virtual-voices" aria-labelledby="voices-title">
+        <h2 id="voices-title">VIRTUAL VOICES</h2>
+        <div id="voices"></div>
+        <div class="voice-editor">
+          <label id="voice-editor-label" for="voice-editor">VOICE DETAIL</label>
+          <select id="voice-editor">
+            <option value="0">VOICE 1</option><option value="1">VOICE 2</option>
+          </select>
+          <div id="voice-detail-values"></div>
+        </div>
+        <div class="voice-pattern-row">
+          <span id="voice-pattern-label">VOICE PATTERN</span>
+          <div id="voice-patterns"></div>
+        </div>
+      </section>
+    </section>
+    <section class="panel take-panel" id="take-timeline" aria-labelledby="take-timeline-title">
+      <div class="section-bar">
+        <h2 id="take-timeline-title">TAKE TIMELINE</h2>
+        <output id="take-catalog-summary">0 TAKES</output>
+        <label class="file-label">IMPORT WAV FOLDER
+          <input id="take-import-folder" type="file" accept="audio/wav,.wav,.wave" webkitdirectory multiple>
+        </label>
+      </div>
+      <div class="take-workspace">
+        <div class="take-list-column">
+          <p id="take-catalog-empty">No takes in this browser yet.</p>
+          <ol id="take-catalog-list" aria-label="Take catalog"></ol>
+        </div>
+        <div class="take-editor" aria-live="polite">
+          <div class="take-selected-heading">
+            <label for="take-selected-name">SELECTED TAKE</label>
+            <output id="take-selected-name" translate="no">—</output>
+            <small id="take-selected-info"></small>
+          </div>
+          <div class="take-metadata-grid">
+            <label>TITLE <input id="take-title" type="text" maxlength="256" disabled></label>
+            <label>ARTIST <input id="take-artist" type="text" maxlength="256" disabled></label>
+            <label>PROJECT / ALBUM <input id="take-project" type="text" maxlength="256" disabled></label>
+            <label>YEAR <input id="take-year" type="text" maxlength="16" disabled></label>
+            <label>COMMENT <input id="take-comment" type="text" maxlength="1024" disabled></label>
+          <label>STATUS <select id="take-review-status" disabled>
+              <option value="EXPERIMENT">EXPERIMENT</option><option value="CANDIDATE">CANDIDATE</option><option value="SELECTED">SELECTED</option>
+              <option value="APPROVED">APPROVED</option><option value="REJECTED">REJECTED</option><option value="MASTER">MASTER</option>
+            </select></label>
+            <label>RATING <select id="take-rating" disabled>
+              <option value="0">—</option><option value="1">1 ★</option><option value="2">2 ★</option>
+              <option value="3">3 ★</option><option value="4">4 ★</option><option value="5">5 ★</option>
+            </select></label>
+            <label>TAGS <input id="take-tags" type="text" maxlength="512" disabled></label>
+            <label class="take-notes-field">REVIEW NOTES <textarea id="take-notes" rows="3" maxlength="4096" disabled></textarea></label>
+          </div>
+          <div class="take-actions">
+            <button id="take-use-a" type="button" disabled>USE AS SOURCE A</button>
+            <button id="take-use-b" type="button" disabled>USE AS SOURCE B</button>
+            <button id="take-save-review" type="button" disabled>SAVE METADATA / REVIEW</button>
+            <button id="take-download" type="button" disabled>DOWNLOAD WAV</button>
+            <button id="take-send-master" type="button" disabled>SEND TO TRACK MASTER</button>
+            <button id="take-export-recipe" type="button" disabled>EXPORT RECIPE JSON</button>
+            <button id="take-set-preset" type="button" disabled>SET AS REC PRESET</button>
+            <button id="take-clear-preset" type="button">CLEAR REC PRESET</button>
+            <button id="take-write-riff" type="button" disabled>WRITE RIFF TAGS + BACKUP</button>
+            <button id="take-download-backup" type="button" disabled>DOWNLOAD ORIGINAL BACKUP</button>
+          </div>
+          <output id="take-preset-info">REC PRESET | EMPTY</output>
+          <p class="take-note">RIFF tag writes save an original backup in this browser before downloading the tagged WAV.</p>
+        </div>
+      </div>
+      <div class="album-project-editor" id="album-project-editor" aria-labelledby="album-project-title">
+        <div class="section-bar"><h3 id="album-project-title">ALBUM PROJECT</h3><output id="album-project-summary" aria-live="polite">0 TRACKS</output></div>
+        <div class="take-metadata-grid album-project-fields">
+          <label>ALBUM TITLE <input id="album-title" type="text" maxlength="120"></label>
+          <label>ARTIST <input id="album-artist" type="text" maxlength="120"></label>
+          <label class="take-notes-field">NOTES <textarea id="album-notes" rows="2" maxlength="500"></textarea></label>
+        </div>
+        <div class="take-actions album-project-actions">
+          <button id="album-add-take" type="button" disabled>ADD SELECTED TAKE</button>
+          <label class="file-label">OPEN PROJECT<input id="album-import" type="file" accept="application/json,.json"></label>
+          <button id="album-export" type="button">EXPORT PROJECT</button>
+          <button id="album-match" type="button" disabled>MATCH RELATIVE LEVELS</button>
+          <button id="album-render" type="button" disabled>RENDER ALBUM</button>
+          <label class="file-label">LOAD MANIFEST<input id="album-manifest-file" type="file" accept="application/json,.json"></label>
+          <button id="album-render-manifest" type="button" disabled>RENDER MANIFEST</button>
+        </div>
+        <label class="album-target">TARGET LUFS EST. <input id="album-target-lufs" type="number" min="-24" max="-6" step="0.5" value="-14"></label>
+        <output id="album-manifest-summary" aria-live="polite">No ALBUM MASTER manifest loaded</output>
+        <ol id="album-manifest-track-list" aria-label="ALBUM MASTER manifest tracks"></ol>
+        <p class="take-note">Import manifest source WAVs into TAKE TIMELINE before rendering. Rendering writes separate PCM24 files and leaves gap/fade settings as manifest metadata.</p>
+        <ol id="album-track-list" aria-label="Album tracks"></ol>
+        <p class="take-note">Album analysis uses internal LUFS estimates. Render writes PCM24 tracks to one ZIP; source WAVs remain unchanged.</p>
+      </div>
+    </section>
+    <section class="panel track-master-panel" id="track-master-panel" aria-labelledby="track-master-title">
+      <div class="section-bar">
+        <h2 id="track-master-title">TRACK MASTER</h2>
+        <output id="track-master-status" aria-live="polite">No TRACK MASTER source loaded</output>
+      </div>
+      <div class="track-master-source">
+        <label class="file-label">Load track
+          <input id="track-master-file" type="file" accept="audio/wav,audio/aiff,audio/flac,audio/ogg,audio/mpeg,.wav,.wave,.aif,.aiff,.aifc,.flac,.ogg,.oga,.mp3">
+        </label>
+        <output id="track-master-source-info">No TRACK MASTER source loaded</output>
+        <button id="track-master-analyze" type="button" disabled>ANALYZE</button>
+        <button id="track-master-render" type="button" disabled>RENDER PCM24</button>
+        <button id="track-master-load-recipe" type="button">LOAD RECIPE</button>
+        <button id="track-master-save-recipe" type="button">SAVE RECIPE</button>
+        <input id="track-master-recipe-file" type="file" accept="application/json,.json" aria-label="MASTER recipe file" hidden>
+      </div>
+      <div class="track-master-ab" aria-label="TRACK MASTER A/B preview">
+        <button id="track-master-prepare-ab" type="button" disabled>PREPARE A/B</button>
+        <button id="track-master-play-original" type="button" disabled>PLAY ORIGINAL</button>
+        <button id="track-master-play-master" type="button" disabled>PLAY MASTER</button>
+        <label><input id="track-master-match" type="checkbox" checked> MATCH LOUDNESS</label>
+        <button id="track-master-stop-ab" type="button" disabled>STOP A/B</button>
+        <output id="track-master-ab-status" aria-live="polite">A/B preview not prepared</output>
+      </div>
+      <div class="track-master-metrics" aria-label="Mastering metrics">
+        <section aria-labelledby="track-source-metrics-title">
+          <h3 id="track-source-metrics-title">SOURCE</h3>
+          <dl>
+            <dt>PEAK</dt><dd id="track-source-peak">—</dd>
+            <dt>RMS</dt><dd id="track-source-rms">—</dd>
+            <dt>LUFS EST.</dt><dd id="track-source-lufs">—</dd>
+            <dt>CREST</dt><dd id="track-source-crest">—</dd>
+            <dt>CORRELATION</dt><dd id="track-source-correlation">—</dd>
+            <dt>HEADROOM</dt><dd id="track-source-headroom">—</dd>
+          </dl>
+        </section>
+        <section aria-labelledby="track-master-metrics-title">
+          <h3 id="track-master-metrics-title">MASTER</h3>
+          <dl>
+            <dt>PEAK</dt><dd id="track-master-peak">—</dd>
+            <dt>RMS</dt><dd id="track-master-rms">—</dd>
+            <dt>LUFS EST.</dt><dd id="track-master-lufs">—</dd>
+            <dt>CREST</dt><dd id="track-master-crest">—</dd>
+            <dt>CORRELATION</dt><dd id="track-master-correlation">—</dd>
+            <dt>HEADROOM</dt><dd id="track-master-headroom">—</dd>
+          </dl>
+        </section>
+      </div>
+      <div class="track-master-parameters">
+        <label>TRIM dB <input id="track-trim" type="range" min="-12" max="12" step="0.1" value="0"><output>0.0</output></label>
+        <label>HPF Hz <input id="track-high-pass" type="range" min="15" max="120" step="1" value="25"><output>25</output></label>
+        <label>LOW dB <input id="track-low" type="range" min="-6" max="6" step="0.1" value="0"><output>0.0</output></label>
+        <label>PRESENCE dB <input id="track-presence" type="range" min="-6" max="6" step="0.1" value="0"><output>0.0</output></label>
+        <label>HIGH dB <input id="track-high" type="range" min="-6" max="6" step="0.1" value="0"><output>0.0</output></label>
+        <label>THRESHOLD dB <input id="track-threshold" type="range" min="-30" max="-2" step="0.1" value="-10"><output>-10.0</output></label>
+        <label>RATIO <input id="track-ratio" type="range" min="1" max="8" step="0.1" value="2"><output>2.0</output></label>
+        <label>WIDTH <input id="track-width" type="range" min="0" max="2" step="0.01" value="1"><output>1.00</output></label>
+        <label>SATURATION <input id="track-saturation" type="range" min="0" max="1" step="0.01" value="0"><output>0.00</output></label>
+        <label>CEILING dB <input id="track-ceiling" type="range" min="-6" max="0" step="0.1" value="-1"><output>-1.0</output></label>
+      </div>
+      <p class="track-master-note">Internal estimates only; the rendered WAV is PCM24 at the decoded source rate.</p>
+    </section>
+      </div>
+      <aside class="inspector" aria-label="Biblioteca e saída">
+    <section class="panel transport transport-rail" aria-label="Transporte">
+      <output id="transport-clock" aria-live="off">00:00:00</output>
+      <div class="transport-buttons">
+        <button id="stop" type="button" aria-pressed="true">STOP</button>
+        <button id="play" type="button" aria-pressed="false">PLAY</button>
+        <button id="record" type="button" aria-pressed="false">REC</button>
+        <button id="reset" type="button">RESET</button>
+      </div>
+      <button id="save-take" type="button" disabled hidden>Salvar WAV</button>
+    </section>
+    <section class="panel transport library" aria-labelledby="library-title">
+      <h2 id="library-title">AUDIO LIBRARY</h2>
+      <div class="library-folder-row">
+        <label class="file-label">Escolher pasta <input id="folder" type="file" webkitdirectory multiple></label>
+        <output id="library-path">Nenhuma pasta selecionada</output>
+      </div>
+      <label class="library-search-label">SEARCH FILES
+        <input id="library-search" type="search" placeholder="Filter audio files" disabled>
+      </label>
+      <output id="library-hint" class="library-hint"><span id="library-file-number">0</span><span id="library-file-label">FILES</span><span id="library-limit-separator" hidden>·</span><span id="library-limit"></span><span>·</span><span id="library-drag-hint">DRAG AUDIO TO SOURCE A/B</span></output>
+      <select id="library-files" size="4" disabled aria-label="Audio library files"><option>Nenhuma pasta selecionada</option></select>
+      <strong class="library-selected-label">SELECTED FILE</strong>
+      <output id="library-selected" class="library-selected" draggable="true" aria-label="Drag selected audio file to Source A or B">No file selected</output>
+      <div class="library-actions">
+        <button id="library-preview" type="button" disabled>PREVIEW</button>
+        <button id="library-stop" type="button" disabled>STOP</button>
+        <button id="library-a" type="button" disabled>Carregar em A</button>
+        <button id="library-b" type="button" disabled>Carregar em B</button>
+      </div>
+      <p class="library-note">WAV, AIFF PCM, FLAC, Ogg Vorbis e MP3. Os arquivos ficam neste navegador.</p>
+    </section>
+    <section class="panel activity-panel" aria-labelledby="activity-title">
+      <div class="section-bar">
+        <h2 id="activity-title">ACTIVITY LOG</h2>
+        <div class="activity-actions">
+          <button id="activity-copy" type="button">COPY</button>
+          <button id="activity-clear" type="button">CLEAR</button>
+        </div>
+      </div>
+      <pre id="activity-log-text" role="log" aria-live="polite" aria-relevant="additions text"></pre>
+    </section>
+    <section class="panel learn-panel" id="learn-panel" aria-labelledby="learn-title" hidden>
+      <h2 id="learn-title">LEARNING MODE</h2>
+      <strong id="learn-entry-title" aria-live="polite">LEARN</strong>
+      <p id="learn-entry-body" aria-live="polite">Passe ou foque um controle para ver sua explicação.</p>
+    </section>
+    <section class="panel source-mixer-panel" aria-labelledby="source-mixer-title">
+      <div class="mixer-header">
+        <h2 id="source-mixer-title">SOURCE MIXER</h2>
+        <button id="mixer-advanced" type="button" aria-expanded="false" aria-controls="source-mixer-groups mixer-technical">ADVANCED</button>
+      </div>
+      <div id="source-mixer-groups"></div>
+      <div class="mixer-common">
+        <label><span id="balance-label">Balanço A/B</span><input id="balance" type="range" min="-1" max="1" step="0.01" value="0"></label>
+        <label><span id="master-label">MASTER CRIATIVO</span><input id="master" type="range" min="0" max="1" step="0.01" value="0.8"></label>
+      </div>
+      <div id="mixer-technical" hidden>
+        <label><span id="output-trim-label">Output trim (dB)</span><input id="output-trim" type="range" min="-24" max="0" step="0.1" value="0"></label>
+        <button id="output-mute" type="button" aria-pressed="false">OUTPUT MUTE OFF</button>
+      </div>
+    </section>
+      </aside>
+    </div>
+  </main>
+  <footer id="app-credits" role="contentinfo">
+    NAVALHA · Glerm Soares, 2009 · NAVALHA 2 · upgrade por Lúcio Araújo, 2026 · PD reference v0.28.1 · WebAssembly 0.2.2 · GPL-3.0-or-later
+  </footer>
+  <dialog id="legacy-dialog" class="legacy-dialog" aria-labelledby="legacy-title">
+    <header class="dialog-header">
+      <h2 id="legacy-title">LEGACY I/O</h2>
+      <button id="legacy-close" type="button" aria-label="Fechar E/S legada">×</button>
+    </header>
+    <nav class="legacy-menu" aria-label="LEGACY I/O">
+      <label class="file-label">IMPORT .NVL / .PTN
+        <input id="legacy-import" type="file" accept=".nvl,.ptn,text/plain" multiple>
+      </label>
+      <button id="legacy-export-nvl" type="button">EXPORT .NVL</button>
+      <button id="legacy-export-ptn" type="button">EXPORT .PTN</button>
+    </nav>
+    <p class="library-note">Importe .nvl e .ptn juntos quando o .nvl referenciar um .ptn.</p>
+  </dialog>
+  <dialog id="tutorial-dialog" aria-labelledby="tutorial-title">
+    <header class="dialog-header">
+      <h2 id="tutorial-title">1 · INÍCIO</h2>
+      <button id="tutorial-close" type="button" aria-label="Fechar tutorial">×</button>
+    </header>
+    <div class="tutorial-layout">
+      <nav id="tutorial-contents" aria-label="Sumário">
+        <h3 id="tutorial-contents-title">SUMÁRIO</h3>
+      </nav>
+      <section class="tutorial-page">
+        <p id="tutorial-body"></p>
+        <footer>
+          <button id="tutorial-previous" type="button">← ANTERIOR</button>
+          <button id="tutorial-next" type="button">PRÓXIMO →</button>
+        </footer>
+      </section>
+    </div>
+  </dialog>
+  <dialog id="about-dialog" aria-labelledby="about-title">
+    <header class="dialog-header">
+      <h2 id="about-title">NAVALHA 2</h2>
+      <button id="about-close" type="button" aria-label="Fechar informações">×</button>
+    </header>
+    <p id="about-subtitle">SOBRE / INFORMAÇÕES DO APP</p>
+    <pre id="about-information"></pre>
+    <p id="about-status"></p>
+  </dialog>
+  <template id="source-template">
+    <section class="panel source">
+      <div class="section-bar">
+        <h2></h2>
+        <p class="filename">Fonte vazia</p>
+        <span class="wave-readout" hidden></span>
+        <label class="file-label">Carregar áudio <input type="file" accept="audio/*,.wav,.aif,.aiff,.flac,.ogg,.mp3"></label>
+      </div>
+      <div class="source-editor">
+        <div class="wave-edit-toolbar" role="toolbar" aria-label="WAVE EDIT">
+          <strong class="wave-edit-title">WAVE EDIT</strong>
+          <button class="select-region" type="button" aria-pressed="true">SELECT REGION</button>
+          <button class="edit-slice" type="button" aria-pressed="false">EDIT SLICE</button>
+          <button class="blade" type="button" aria-pressed="false">BLADE</button>
+          <button class="whole-region" type="button">WHOLE</button>
+          <button class="undo-blade" type="button" disabled>UNDO</button>
+          <strong class="divide-region-label">DIVIDE REGION</strong>
+          <button class="divide-region" type="button" data-count="4">4</button>
+          <button class="divide-region" type="button" data-count="8">8</button>
+          <button class="divide-region" type="button" data-count="16">16</button>
+          <button class="divide-region" type="button" data-count="32">32</button>
+          <button class="divide-region" type="button" data-count="64">64</button>
+        </div>
+        <div class="slice-editor-row" role="group" aria-label="SLICE EDITOR">
+          <strong class="slice-editor-heading">SLICES</strong>
+          <label class="slice-source-field"><span>Fonte</span>
+            <select class="slice-source"><option value="0">Fonte A</option><option value="1">Fonte B</option></select>
+          </label>
+          <label class="slice-index-field"><span>Fatia</span><select class="slice"></select></label>
+          <div class="slice-bounds">
+            <span>Início da fatia</span>
+            <input class="slice-start-slider" type="range" min="0" max="1" step="0.001" value="0" aria-label="Controle deslizante do início da fatia">
+            <input class="slice-start" type="number" min="0" max="1" step="0.001" value="0.000" aria-label="Início da fatia">
+          </div>
+          <div class="slice-bounds">
+            <span>Fim da fatia</span>
+            <input class="slice-end-slider" type="range" min="0" max="1" step="0.001" value="1" aria-label="Controle deslizante do fim da fatia">
+            <input class="slice-end" type="number" min="0" max="1" step="0.001" value="1.000" aria-label="Fim da fatia">
+          </div>
+          <button class="set-slice" type="button">SET SLICE</button>
+          <button class="audition" type="button">PLAY SLICE</button>
+        </div>
+        <details class="source-edit-advanced">
+          <summary>ADVANCED CUT CONTROLS</summary>
+          <div class="controls">
+            <label>Início (%) <input class="start" type="number" min="0" max="99.9" step="0.1" value="0"></label>
+            <label>Fim (%) <input class="end" type="number" min="0.1" max="100" step="0.1" value="100"></label>
+            <label>Fatias <select class="count">
+              <option>1</option><option>2</option><option>4</option>
+              <option selected>8</option><option>16</option><option>32</option><option>64</option>
+            </select></label>
+          </div>
+        </details>
+        <div class="source-gesture-home">
+          <div class="source-gestures">
+            <button class="stutter" type="button">STUTTER ×4</button>
+            <button class="burst" type="button">BURST ×8</button>
+            <button class="micro" type="button">MICRO ×8</button>
+            <button class="reverse" type="button">Reverse</button>
+          </div>
+        </div>
+      </div>
+      <div class="controls mixer">
+        <label><span>LEVEL</span><input class="level" type="range" min="0" max="1.25" step="0.01" value="1"></label>
+        <label class="mixer-advanced-field" hidden><span>PAN</span><input class="pan" type="range" min="-1" max="1" step="0.01" value="0"></label>
+        <label class="mixer-advanced-field" hidden><span>WIDTH</span><input class="width" type="range" min="0" max="2" step="0.01" value="1"></label>
+        <label class="mixer-switch"><input class="mute" type="checkbox"><span>SILENCIAR</span></label>
+        <label class="mixer-switch"><input class="solo" type="checkbox"><span>SOLO</span></label>
+      </div>
+    </section>
+  </template>
+  <template id="engine-status-template">
+    <div id="engine-status-strip" class="engine-status-strip" aria-label="Estado do motor de áudio">
+      <strong><button id="audio-engine-status" type="button">MOTOR DE ÁUDIO PRONTO</button></strong>
+      <div class="output-meters" role="group" aria-label="Medidores de saída">
+        <label class="output-channel"><span>L −∞ dBFS</span><progress id="output-peak-left" max="1" value="0">0</progress></label>
+        <label class="output-channel"><span>R −∞ dBFS</span><progress id="output-peak-right" max="1" value="0">0</progress></label>
+      </div>
+      <label class="record-format">
+        <span class="engine-status-label">FORMATO DE GRAVAÇÃO</span>
+        <select id="record-format">
+          <option value="PCM16">PCM16</option><option value="PCM24" selected>PCM24</option><option value="FLOAT32">FLOAT32</option>
+        </select>
+      </label>
+      <output id="output-meter" aria-live="off">MASTER SEGURO · RMS E/D −∞ / −∞ dBFS · TP −∞ dBTP</output>
+    </div>
+  </template>
+  <template id="voice-template">
+    <div class="voice" role="group">
+        <strong class="voice-name"></strong>
+        <label class="voice-enabled"><input class="enabled" type="checkbox"> ON</label>
+        <label>Fonte <select class="voice-source"><option value="0">A</option><option value="1">B</option></select></label>
+        <label>Divisão <select class="division"><option>1</option><option selected>2</option><option>4</option><option>8</option></select></label>
+        <label>Pitch (st) <input class="pitch" type="number" min="-12" max="11" value="0"></label>
+        <label>Nível <input class="level" type="number" min="0" max="0.8" step="0.01" value="0.28"></label>
+        <label>PAN <input class="pan" type="number" min="-1" max="1" step="0.01" value="0"></label>
+    </div>
+    <div class="voice-detail" role="group">
+        <label>Tamanho do padrão <input class="length" type="number" min="1" max="16" value="8"></label>
+        <label>Foco início (%) <input class="focus-start" type="number" min="0" max="99" step="1" value="0"></label>
+        <label>Foco fim (%) <input class="focus-end" type="number" min="1" max="100" step="1" value="100"></label>
+        <label>Ataque (ms) <input class="attack" type="number" min="1" max="500" step="1" value="8"></label>
+        <label>Release (ms) <input class="release" type="number" min="5" max="1500" step="5" value="80"></label>
+    </div>
+    <div class="voice-pattern" role="group"></div>
+  </template>
+</body>
+</html>

@@ -162,6 +162,21 @@ int main()
             "Undo BLADE must remove the most recently added cut");
     require(!session.sources[1].sliceBank.addBladeCut(0.47),
             "BLADE must reject duplicate boundaries");
+    const auto& originalBladeBank = session.sources[1].sliceBank;
+    SliceBank recoveredBladeBank;
+    recoveredBladeBank.divideRegion(0.2, 0.8, originalBladeBank.size());
+    for (std::size_t index = 0; index < originalBladeBank.size(); ++index)
+        recoveredBladeBank.setSlice(index, originalBladeBank.slices()[index]);
+    require(recoveredBladeBank.restoreBladeState(originalBladeBank.bladeRegion(),
+                originalBladeBank.bladeBoundaries(), originalBladeBank.bladeHistory())
+                && recoveredBladeBank.undoBladeCut()
+                && recoveredBladeBank.size() == 8,
+            "Recovery must allow undo of a live BLADE cut");
+    const std::array invalidBladeHistory {0.47, 0.47};
+    require(!recoveredBladeBank.restoreBladeState(originalBladeBank.bladeRegion(),
+                originalBladeBank.bladeBoundaries(), invalidBladeHistory)
+                && recoveredBladeBank.bladeCutCount() == 0,
+            "An invalid BLADE snapshot must leave the existing history intact");
 
     session.mixer.sourceA.level = 1.0;
     session.mixer.sourceB.level = 0.8;
@@ -378,6 +393,15 @@ int main()
                 && formHistory.state().sceneCount == 6
                 && !formHistory.canRedo(),
             "FORM redo must restore the reverted structural edit");
+    require(formHistory.selectScene(2), "FORM fixture must leave the edited scene");
+    auto earlierScene = formHistory.state().scenes[1];
+    earlierScene.energy = 76;
+    const auto currentEnergy = formHistory.state().scenes[2].energy;
+    require(formHistory.replaceScene(1, earlierScene)
+                && formHistory.state().currentScene == 2
+                && formHistory.state().scenes[1].energy == 76
+                && formHistory.state().scenes[2].energy == currentEnergy,
+            "A queued FORM edit must affect its scene when playback has moved on");
     FormDirector boundedFormHistory;
     for (std::size_t edit = 0; edit < maxFormHistory + 6; ++edit)
         static_cast<void>(boundedFormHistory.toggleCurrentLock());
@@ -704,6 +728,20 @@ int main()
                             gapCellCode, 130}
                 && gestureQueueSession.sources[0].sliceBank.size() == 20,
             "Audio-thread commands must apply transforms and MICRO safely");
+    require(gestureQueueEngine.submitCommand({
+                EngineCommandType::setPatternMemory, 3, 2, 0.0})
+                && gestureQueueEngine.submitCommand({
+                    EngineCommandType::setPatternMemory, 3, 4, 1.0})
+                && gestureQueueEngine.submitCommand({
+                    EngineCommandType::setPatternMemory, 3, 4, 1.0})
+                && !gestureQueueEngine.submitCommand({
+                    EngineCommandType::setPatternMemory, 3, 4, 2.0}),
+            "Absolute memory commands must accept only a set or cleared value");
+    gestureQueueEngine.synchronizePendingCommands();
+    require(!gestureQueueSession.patternMemory[3][2]
+                && gestureQueueSession.patternMemory[3][4]
+                && gestureQueueSession.patternMemory[3][6],
+            "Reapplying a memory value must retain it and leave other cells intact");
     require(gestureQueueEngine.submitCommand({
                 EngineCommandType::startStutter, 0, 0, 130.0})
                 && gestureQueueEngine.submitCommand({
@@ -1630,8 +1668,52 @@ int main()
                                  projectSession.assistedRng.next()),
             "Project restore must preserve Assisted settings/locks but reopen disarmed");
 
+    {
+        ProjectStateV2 unorderedProject;
+        auto& working = unorderedProject.sources[0].sliceBank;
+        working.divideRegion(0.1, 0.9, 3);
+        const std::array unorderedCuts {
+            Slice {0.72, 0.9}, Slice {0.1, 0.24}, Slice {0.35, 0.5}};
+        for (std::size_t index = 0; index < unorderedCuts.size(); ++index)
+            working.setSlice(index, unorderedCuts[index]);
+        auto& banks = unorderedProject.formSliceBanks[0];
+        require(banks.capture(working, SliceBankProfile::working) == SliceBankProfile::manual,
+                "Capturing WORKING must activate the MANUAL bank");
+        const auto reopened = decodeProjectJson(encodeProjectJson(unorderedProject));
+        const auto reopenedCuts = reopened.sources[0].sliceBank.slices();
+        const auto& reopenedBanks = reopened.formSliceBanks[0];
+        const auto namedCuts = reopenedBanks.bank(SliceBankProfile::manual).slices();
+        require(reopenedBanks.active() == SliceBankProfile::manual
+                    && reopenedCuts.size() == unorderedCuts.size()
+                    && namedCuts.size() == unorderedCuts.size(),
+                "Reopening must preserve the active profile and both banks");
+        for (std::size_t index = 0; index < unorderedCuts.size(); ++index)
+            require(approximately(reopenedCuts[index].start, unorderedCuts[index].start)
+                        && approximately(reopenedCuts[index].end, unorderedCuts[index].end)
+                        && approximately(namedCuts[index].start, unorderedCuts[index].start)
+                        && approximately(namedCuts[index].end, unorderedCuts[index].end),
+                    "Working and named banks must retain the original slice numbering");
+        require(banks.apply(working, SliceBankProfile::longSlices)
+                    && working.size() == 4
+                    && approximately(working.slices().front().start, 0.1)
+                    && approximately(working.slices().back().end, 0.9),
+                "A generated bank must cover the extent of out-of-order cuts");
+    }
+
     const auto projectJson = encodeProjectJson(savedProject);
     const auto decodedProject = decodeProjectJson(projectJson);
+    const auto signedAssistedProject = decodeProjectJson(R"({
+        "format": "navalha-project", "version": 2,
+        "gesture": { "assistedPerformer": {
+            "decisionSeed": "1234ABCD", "decisionState": -1022170796, "decisionCursor": 11
+        } }
+    })");
+    require(signedAssistedProject.assistedSeed == 0x1234ABCDU
+                && signedAssistedProject.assistedState == 3272796500U
+                && signedAssistedProject.assistedCursor == 11
+                && decodeProjectJson(encodeProjectJson(signedAssistedProject)).assistedState
+                    == signedAssistedProject.assistedState,
+            "Early browser projects must restore the unsigned Assisted RNG state");
     require(decodedProject.activeSource == savedProject.activeSource
                 && decodedProject.sources[0].sliceBank.size() == 16
                 && decodedProject.formSliceBanks[0].has(

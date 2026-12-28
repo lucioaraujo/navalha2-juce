@@ -5,8 +5,21 @@ on:
     branches: [main]
     paths:
       - docs/site/**
+      - apps/web/**
+      - src/core/**
+      - src/app/UiHelp.h
+      - packaging/web/**
+      - LICENSE
+      - AUTHORS.md
+      - CONTRIBUTORS.md
       - .github/workflows/deploy-site.yml
   workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish to GitHub Pages after the build passes
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: read
@@ -20,17 +33,34 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
-      - name: Stage implemented public pages
-        run: rsync -a --exclude='relatorio-migracao.html' docs/site/ site-dist/
+      - name: Check generated language editions and metadata
+        run: |
+          python3 docs/site/gerar_idiomas.py --check
+          python3 docs/site/seo.py --verificar
+      - name: Build WebAssembly with Emscripten 4.0.10
+        shell: bash
+        run: |
+          git clone --depth 1 https://github.com/emscripten-core/emsdk.git "$RUNNER_TEMP/emsdk"
+          "$RUNNER_TEMP/emsdk/emsdk" install 4.0.10
+          "$RUNNER_TEMP/emsdk/emsdk" activate 4.0.10
+          source "$RUNNER_TEMP/emsdk/emsdk_env.sh"
+          em++ --version
+          bash apps/web/build.sh
+      - name: Stage public pages and browser app
+        run: |
+          rsync -a --exclude='relatorio-migracao.html' docs/site/ site-dist/
+          bash packaging/web/stage-site.sh .local-build/web site-dist
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site-dist
 
   deploy:
     needs: build
+    if: github.event_name == 'push' || inputs.publish
     runs-on: ubuntu-latest
     environment:
       name: github-pages

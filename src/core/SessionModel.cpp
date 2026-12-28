@@ -57,11 +57,8 @@ bool NamedSliceBankStore::apply(
         const auto count = generatedSliceCount(profile);
         if (count != 0)
         {
-            const auto slices = workingBank.slices();
-            generated.divideRegion(
-                slices.empty() ? 0.0 : slices.front().start,
-                slices.empty() ? 1.0 : slices.back().end,
-                count);
+            const auto bounds = sliceEndpointRegion(workingBank.slices());
+            generated.divideRegion(bounds.start, bounds.end, count);
         }
         storage->banks[index] = std::move(generated);
         storage->valid[index] = true;
@@ -118,6 +115,27 @@ bool Slice::isValid() const noexcept
 {
     return std::isfinite(start) && std::isfinite(end)
         && start >= 0.0 && end <= 1.0 && end > start;
+}
+
+Slice sliceBounds(std::span<const Slice> slices) noexcept
+{
+    if (slices.empty())
+        return {};
+    auto bounds = slices.front();
+    for (const auto& slice : slices.subspan(1))
+    {
+        bounds.start = std::min(bounds.start, slice.start);
+        bounds.end = std::max(bounds.end, slice.end);
+    }
+    return bounds;
+}
+
+Slice sliceEndpointRegion(std::span<const Slice> slices) noexcept
+{
+    if (slices.empty())
+        return {};
+    const Slice endpoints {slices.front().start, slices.back().end};
+    return endpoints.isValid() ? endpoints : sliceBounds(slices);
 }
 
 SliceBank::SliceBank()
@@ -260,6 +278,30 @@ std::size_t SliceBank::size() const noexcept
 std::size_t SliceBank::bladeCutCount() const noexcept
 {
     return manualCutCount;
+}
+
+bool SliceBank::restoreBladeState(
+    Slice region, std::span<const double> boundaries,
+    std::span<const double> history) noexcept
+{
+    if (!region.isValid() || boundaries.size() > sliceCuts.size()
+        || history.size() > boundaries.size())
+        return false;
+    for (auto it = boundaries.begin(); it != boundaries.end(); ++it)
+        if (!(*it > region.start && *it < region.end)
+            || std::find(boundaries.begin(), it, *it) != it)
+            return false;
+    for (auto it = history.begin(); it != history.end(); ++it)
+        if (std::find(boundaries.begin(), boundaries.end(), *it) == boundaries.end()
+            || std::find(history.begin(), it, *it) != it)
+            return false;
+    regionStart = region.start;
+    regionEnd = region.end;
+    cutCount = boundaries.size();
+    manualCutCount = history.size();
+    std::copy(boundaries.begin(), boundaries.end(), sliceCuts.begin());
+    std::copy(history.begin(), history.end(), manualCutHistory.begin());
+    return true;
 }
 
 void SliceBank::rebuildBladeSlices() noexcept
