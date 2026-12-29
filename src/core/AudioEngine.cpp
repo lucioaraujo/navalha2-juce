@@ -167,8 +167,11 @@ bool AudioEngine::submitCommand(const EngineCommand& command) noexcept
                 return false;
             break;
         case EngineCommandType::togglePatternMemory:
+        case EngineCommandType::setPatternMemory:
             if (command.indexA >= patternCount
-                || command.indexB >= stepsPerPattern)
+                || command.indexB >= stepsPerPattern
+                || (command.type == EngineCommandType::setPatternMemory
+                    && command.valueA != 0.0 && command.valueA != 1.0))
                 return false;
             break;
         case EngineCommandType::applyPatternTransform:
@@ -391,7 +394,7 @@ bool AudioEngine::submitCommand(const EngineCommand& command) noexcept
                 return false;
             break;
         case EngineCommandType::setAssistedSettings:
-            if (command.indexA > 1023
+            if (command.indexA > 2047
                 || !std::isfinite(command.valueA)
                 || !std::isfinite(command.valueB)
                 || !std::isfinite(command.valueC)
@@ -404,7 +407,16 @@ bool AudioEngine::submitCommand(const EngineCommand& command) noexcept
             if (!std::isfinite(command.valueA) || command.valueA < 0.0
                 || command.valueA > static_cast<double>(
                     std::numeric_limits<std::uint32_t>::max())
-                || std::floor(command.valueA) != command.valueA)
+                || std::floor(command.valueA) != command.valueA
+                || !std::isfinite(command.valueB)
+                || command.valueB < 0.0
+                || command.valueB > static_cast<double>(
+                    std::numeric_limits<std::uint32_t>::max())
+                || std::floor(command.valueB) != command.valueB
+                || !std::isfinite(command.valueC)
+                || command.valueC < 0.0
+                || command.valueC > 9007199254740991.0
+                || std::floor(command.valueC) != command.valueC)
                 return false;
             break;
         default:
@@ -746,9 +758,8 @@ void AudioEngine::applyAssistedPhrase(std::size_t step) noexcept
     }
     for (std::size_t source = 0; source < 2; ++source)
     {
-        const auto slices = session.sources[source].sliceBank.slices();
-        input.regions[source] = {
-            slices.front().start, slices.back().end};
+        const auto bounds = sliceEndpointRegion(session.sources[source].sliceBank.slices());
+        input.regions[source] = {bounds.start, bounds.end};
     }
     input.mixer.balance = session.mixer.balance;
     input.mixer.pan = {
@@ -815,19 +826,17 @@ void AudioEngine::applyAssistedPhrase(std::size_t step) noexcept
         }
         else if (decision.cutAction == AssistedCutAction::blade)
         {
-            const auto slices = bank.slices();
-            const auto start = slices.front().start;
-            const auto end = slices.back().end;
+            const auto bounds = sliceEndpointRegion(bank.slices());
             static_cast<void>(bank.addBladeCut(
-                start + (end - start) * decision.cutValue));
+                bounds.start + (bounds.end - bounds.start) * decision.cutValue));
         }
         else if (decision.cutAction == AssistedCutAction::undo)
             static_cast<void>(bank.undoBladeCut());
         else if (decision.cutAction == AssistedCutAction::redivide)
         {
-            const auto slices = bank.slices();
+            const auto bounds = sliceEndpointRegion(bank.slices());
             bank.divideRegion(
-                slices.front().start, slices.back().end,
+                bounds.start, bounds.end,
                 std::min<std::size_t>(
                     64, std::max<std::size_t>(4, bank.size() * 2)));
         }
@@ -1049,6 +1058,9 @@ void AudioEngine::applyCommand(const EngineCommand& command) noexcept
             static_cast<void>(
                 session.togglePatternMemory(command.indexA, command.indexB));
             break;
+        case EngineCommandType::setPatternMemory:
+            session.patternMemory[command.indexA][command.indexB] = command.valueA == 1.0;
+            break;
         case EngineCommandType::applyPatternTransform:
             session.applyPatternTransform(
                 command.indexA,
@@ -1235,7 +1247,7 @@ void AudioEngine::applyCommand(const EngineCommand& command) noexcept
             scene.energy = static_cast<int>(command.valueB);
             scene.variation = static_cast<int>(command.valueC);
             static_cast<void>(
-                session.formDirector.replaceCurrentScene(std::move(scene)));
+                session.formDirector.replaceScene(command.indexA, std::move(scene)));
             break;
         }
         case EngineCommandType::setFormSceneProfiles:
@@ -1253,8 +1265,9 @@ void AudioEngine::applyCommand(const EngineCommand& command) noexcept
             scene.density = static_cast<int>(command.valueA);
             scene.tension = static_cast<int>(command.valueB);
             scene.stability = static_cast<int>(command.valueC);
-            if (session.formDirector.replaceCurrentScene(
-                    std::move(scene), (command.indexB & (1U << 24U)) != 0))
+            if (session.formDirector.replaceScene(command.indexA,
+                    std::move(scene), (command.indexB & (1U << 24U)) != 0)
+                && command.indexA == state.currentScene)
                 session.applyCurrentFormSceneMaterial();
             break;
         }
@@ -1268,7 +1281,7 @@ void AudioEngine::applyCommand(const EngineCommand& command) noexcept
             scene.contrast = static_cast<int>(command.valueB);
             scene.stereoMotion = static_cast<int>(command.valueC);
             static_cast<void>(
-                session.formDirector.replaceCurrentScene(std::move(scene)));
+                session.formDirector.replaceScene(command.indexA, std::move(scene)));
             break;
         }
         case EngineCommandType::checkpointFormEdit:
@@ -1278,17 +1291,20 @@ void AudioEngine::applyCommand(const EngineCommand& command) noexcept
             static_cast<void>(session.formDirector.toggleCurrentLock());
             break;
         case EngineCommandType::addFormScene:
-            static_cast<void>(session.formDirector.addScene());
+            if (session.formDirector.addScene())
+                session.applyCurrentFormSceneMaterial();
             break;
         case EngineCommandType::duplicateFormScene:
-            static_cast<void>(session.formDirector.duplicateScene());
+            if (session.formDirector.duplicateScene())
+                session.applyCurrentFormSceneMaterial();
             break;
         case EngineCommandType::deleteFormScene:
-            static_cast<void>(session.formDirector.deleteScene());
+            if (session.formDirector.deleteScene())
+                session.applyCurrentFormSceneMaterial();
             break;
         case EngineCommandType::moveFormScene:
-            static_cast<void>(
-                session.formDirector.moveScene(static_cast<int>(command.valueA)));
+            if (session.formDirector.moveScene(static_cast<int>(command.valueA)))
+                session.applyCurrentFormSceneMaterial();
             break;
         case EngineCommandType::undoFormEdit:
             if (session.formDirector.undoEdit())
@@ -1323,8 +1339,14 @@ void AudioEngine::applyCommand(const EngineCommand& command) noexcept
                 assistedRepeatRemaining = 0;
             break;
         case EngineCommandType::setAssistedSeed:
-            session.assistedRng.setSeed(
-                static_cast<std::uint32_t>(command.valueA));
+            if (command.valueB > 0.0 || command.valueC > 0.0)
+                session.assistedRng.restore(
+                    static_cast<std::uint32_t>(command.valueA),
+                    static_cast<std::uint32_t>(command.valueB),
+                    static_cast<std::uint64_t>(command.valueC));
+            else
+                session.assistedRng.setSeed(
+                    static_cast<std::uint32_t>(command.valueA));
             assistedRepeatRemaining = 0;
             break;
         case EngineCommandType::forceAssistedDecision:

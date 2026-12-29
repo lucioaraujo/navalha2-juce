@@ -9,7 +9,10 @@ namespace navalha
 FormText makeFormText(std::string_view value) noexcept
 {
     FormText result {};
-    const auto count = std::min<std::size_t>(value.size(), result.size() - 1);
+    auto count = std::min<std::size_t>(value.size(), result.size() - 1);
+    if (count < value.size())
+        while (count > 0 && (static_cast<unsigned char>(value[count]) & 0xC0) == 0x80)
+            --count;
     std::copy_n(value.begin(), count, result.begin());
     return result;
 }
@@ -259,17 +262,26 @@ bool FormDirector::moveScene(int delta) noexcept
     value.currentScene = static_cast<std::size_t>(target);
     return true;
 }
-bool FormDirector::replaceCurrentScene(FormScene scene, bool recordHistory)
+bool FormDirector::replaceScene(
+    std::size_t index, FormScene scene, bool recordHistory)
 {
-    if (value.scenes[value.currentScene].locked)
+    if (index >= value.sceneCount || value.scenes[index].locked)
         return false;
     if (recordHistory)
         pushUndo();
-    normalizeScene(scene, value.currentScene);
-    value.scenes[value.currentScene] = std::move(scene);
-    value.bar = std::min(value.bar, value.scenes[value.currentScene].bars);
-    value.completed = false;
+    normalizeScene(scene, index);
+    value.scenes[index] = std::move(scene);
+    if (index == value.currentScene)
+    {
+        value.bar = std::min(value.bar, value.scenes[index].bars);
+        value.completed = false;
+    }
     return true;
+}
+
+bool FormDirector::replaceCurrentScene(FormScene scene, bool recordHistory)
+{
+    return replaceScene(value.currentScene, std::move(scene), recordHistory);
 }
 bool FormDirector::toggleCurrentLock() noexcept
 {

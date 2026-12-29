@@ -2409,7 +2409,8 @@ public:
         });
         configureButton(formDelete, "DELETE", [this]
         {
-            static_cast<void>(uiFormDirector.deleteScene());
+            if (uiFormDirector.deleteScene())
+                applyUiFormSceneMaterial();
             submitOrWarn({navalha::EngineCommandType::deleteFormScene});
             syncFormControls();
         });
@@ -5261,6 +5262,11 @@ private:
         options.applicationName = "Navalha2JUCE";
         options.filenameSuffix = "settings";
         options.folderName = "Navalha2";
+        const auto settingsDirectory =
+            juce::SystemStats::getEnvironmentVariable(
+                "NAVALHA2_SETTINGS_DIR", {});
+        if (settingsDirectory.isNotEmpty())
+            options.folderName = settingsDirectory;
         options.storageFormat = juce::PropertiesFile::storeAsXML;
         applicationProperties.setStorageParameters(options);
 
@@ -6405,10 +6411,7 @@ private:
         for (std::size_t source = 0; source < uiSliceBanks.size(); ++source)
         {
             waveform.setSlices(source, uiSliceBanks[source].slices());
-            const auto slices = uiSliceBanks[source].slices();
-            if (!slices.empty())
-                uiSourceRegions[source] = {
-                    slices.front().start, slices.back().end};
+            uiSourceRegions[source] = navalha::sliceBounds(uiSliceBanks[source].slices());
         }
         sliceSource.setSelectedItemIndex(
             static_cast<int>(session.activeSource), juce::dontSendNotification);
@@ -7073,12 +7076,13 @@ private:
         const auto slices = bank.slices();
         if (slices.empty())
             return;
+        const auto bounds = navalha::sliceBounds(slices);
         submitOrWarn({
             navalha::EngineCommandType::divideSliceRegion,
             source,
             slices.size(),
-            slices.front().start,
-            slices.back().end});
+            bounds.start,
+            bounds.end});
         for (std::size_t index = 0; index < slices.size(); ++index)
             submitOrWarn({
                 navalha::EngineCommandType::setSlice,
@@ -7138,10 +7142,7 @@ private:
         for (std::size_t source = 0; source < uiSliceBanks.size(); ++source)
         {
             uiSliceBanks[source] = snapshot.sources[source].sliceBank;
-            const auto slices = uiSliceBanks[source].slices();
-            if (!slices.empty())
-                uiSourceRegions[source] = {
-                    slices.front().start, slices.back().end};
+            uiSourceRegions[source] = navalha::sliceBounds(uiSliceBanks[source].slices());
             submitMotifSliceBank(source, uiSliceBanks[source]);
             waveform.setSlices(source, uiSliceBanks[source].slices());
         }
@@ -7887,6 +7888,10 @@ private:
                             / sourceBuffers[source]->sampleRate());
             }
             syncControlsFromSession();
+            transportElapsedMilliseconds = 0.0;
+            transportStartedAtMilliseconds = 0.0;
+            displayedTransportRunning = false;
+            transportClock.setText("00:00:00", juce::dontSendNotification);
             resumeAfterAudioMutation();
             showStatus(
                 "PROJECT OPENED | " + file.getFileName()

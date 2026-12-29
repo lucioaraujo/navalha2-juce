@@ -140,9 +140,9 @@ std::vector<PortableEntry> decodePortableArchive(std::span<const std::uint8_t> a
             throw std::invalid_argument("Only unencrypted stored ZIP entries are supported");
         const auto nameStart = offset + 30;
         const auto dataStart = nameStart + nameSize + extraSize;
-        const auto dataEnd = dataStart + compressedSize;
-        if (dataEnd > archive.size())
+        if (dataStart > archive.size() || compressedSize > archive.size() - dataStart)
             throw std::invalid_argument("ZIP entry exceeds archive size");
+        const auto dataEnd = dataStart + compressedSize;
         const std::string rawPath(
             reinterpret_cast<const char*>(archive.data() + nameStart), nameSize);
         const auto path = normalizePortableRelativePath(rawPath);

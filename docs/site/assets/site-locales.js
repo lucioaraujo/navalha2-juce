@@ -451,6 +451,7 @@
     "Installation": "Instalação",
     "Implemented features": "Recursos implementados",
     "Download the desktop app ↓": "Baixar o aplicativo desktop ↓",
+    "Open the browser app ↗": "Abrir o aplicativo no navegador ↗",
     "Desktop v0.2.2 for Windows, macOS and Linux.": "Desktop v0.2.2 para Windows, macOS e Linux.",
     "Windows/macOS plug-ins": "Plugins para Windows/macOS",
     "Linux plug-ins": "Plugins para Linux"
@@ -459,6 +460,7 @@
     "Tutorial": "Tutoriel",
     "Implemented features": "Fonctionnalités disponibles",
     "Download the desktop app ↓": "Télécharger l’application ↓",
+    "Open the browser app ↗": "Ouvrir l’application dans le navigateur ↗",
     "Desktop v0.2.2 for Windows, macOS and Linux.": "Version de bureau v0.2.2 pour Windows, macOS et Linux.",
     "Windows/macOS plug-ins": "Plug-ins Windows/macOS",
     "Linux plug-ins": "Plug-ins Linux"
@@ -467,6 +469,7 @@
     "Installation": "Instalación",
     "Implemented features": "Funciones implementadas",
     "Download the desktop app ↓": "Descargar la aplicación de escritorio ↓",
+    "Open the browser app ↗": "Abrir la aplicación en el navegador ↗",
     "Desktop v0.2.2 for Windows, macOS and Linux.": "Versión de escritorio v0.2.2 para Windows, macOS y Linux.",
     "Windows/macOS plug-ins": "Plugins para Windows/macOS",
     "Linux plug-ins": "Plugins para Linux",

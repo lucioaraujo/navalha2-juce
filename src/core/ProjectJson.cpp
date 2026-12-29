@@ -106,7 +106,8 @@ bool decodeSliceArray(const Json* slices, SliceBank& bank)
     }
     if (count == 0)
         return false;
-    bank.divideRegion(decoded[0].start, decoded[count - 1].end, count);
+    const auto bounds = sliceBounds(std::span {decoded}.first(count));
+    bank.divideRegion(bounds.start, bounds.end, count);
     for (std::size_t index = 0; index < count; ++index)
         bank.setSlice(index, decoded[index]);
     return true;
@@ -255,10 +256,9 @@ Json encodeMotifSource(const SourceState& source)
     const auto slices = source.sliceBank.slices();
     for (std::size_t index = 1; index < slices.size(); ++index)
         cuts.emplace_back(slices[index].start);
-    const auto regionStart = slices.empty() ? 0.0 : slices.front().start;
-    const auto regionEnd = slices.empty() ? 1.0 : slices.back().end;
+    const auto region = sliceBounds(slices);
     return Json::Object {
-        {"region", Json::Array {regionStart, regionEnd}},
+        {"region", Json::Array {region.start, region.end}},
         {"slices", encodeSlices(source.sliceBank)},
         {"sliceCuts", std::move(cuts)},
         {"randomLimit", static_cast<double>(
@@ -433,12 +433,21 @@ FormDirectorState decodeFormDirector(const Json* value)
         0.0, finiteNumber(child(value, "bar"), 0.0)));
     result.completed = child(value, "completed") != nullptr
         && child(value, "completed")->boolean();
-    // Match the web app's safe project restore: FORM never resumes armed/held.
-    result.enabled = false;
-    result.hold = false;
+    result.enabled = child(value, "enabled") != nullptr
+        && child(value, "enabled")->boolean();
+    result.hold = child(value, "hold") != nullptr
+        && child(value, "hold")->boolean();
     normalizeFormDirector(result);
     return result;
 }
+}
+
+FormDirectorState decodeFormDirectorJson(std::string_view text)
+{
+    const auto root = parseJson(text, 16 * 1024, 8);
+    if (!root.isObject())
+        throw std::invalid_argument("Invalid form director");
+    return decodeFormDirector(&root);
 }
 
 std::string encodeProjectJson(const ProjectStateV2& project)
@@ -690,6 +699,9 @@ ProjectStateV2 decodeProjectJson(std::string_view text)
         }
     }
     project.formDirector = decodeFormDirector(child(gesture, "formDirector"));
+    // Opening a project preserves the form position and leaves FORM disarmed.
+    project.formDirector.enabled = false;
+    project.formDirector.hold = false;
     if (const auto* tracePoints = child(child(gesture, "trace"), "points");
         tracePoints != nullptr && tracePoints->isArray())
     {
@@ -723,8 +735,13 @@ ProjectStateV2 decodeProjectJson(std::string_view text)
     if (child(assisted, "decisionSeed") != nullptr)
         static_cast<void>(AssistedRng::parseSeed(child(assisted, "decisionSeed")->string(), seed));
     project.assistedSeed = seed;
+    auto assistedState = finiteNumber(child(assisted, "decisionState"), seed);
+    // Older browser builds wrote the unsigned WASM state as a signed i32.
+    if (assistedState >= -2147483648.0 && assistedState < 0.0
+        && std::trunc(assistedState) == assistedState)
+        assistedState += 4294967296.0;
     project.assistedState = static_cast<std::uint32_t>(std::clamp(
-        finiteNumber(child(assisted, "decisionState"), seed), 0.0, 4294967295.0));
+        assistedState, 0.0, 4294967295.0));
     project.assistedCursor = static_cast<std::uint64_t>(std::max(
         0.0, finiteNumber(child(assisted, "decisionCursor"), 0.0)));
     project.assisted.enabled = child(assisted, "enabled") != nullptr
