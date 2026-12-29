@@ -99,13 +99,13 @@ provenance, is marked `noindex`, and is excluded from the deployed artifact and
 sitemap because it contains superseded review states. PD/web v0.28.1 remains
 linked as a related instrument and historical reference.
 
-## Browser app publication gate — 20 December 2026
+## Browser app publication — 29 December 2026
 
-The JUCE/WebAssembly app currently has a local build in `.local-build/web`; it
-is not part of the live public artifact yet. The `navalha2-web` candidate now
-builds the three WASM modules with Emscripten 4.0.10, stages them under `/web/`
-and includes a localized home-page link. Do not treat this route as published
-until the GitHub Actions build passes and the deployed HTTPS route is checked.
+The JUCE/WebAssembly app is published at `https://navalha2.arquiviagem.net/web/`.
+PR #5 merged the app and Pages workflow; run `52512129069` passed both build
+and deployment. The live route responds with HTML and the module uses the
+`application/wasm` MIME type. Chrome headless loaded the example and completed
+PLAY/STOP; audible output on a physical browser remains to be confirmed.
 
 `packaging/web/stage-site.sh` now validates the required browser assets and
 copies them to a fresh `site-dist/web/` route. The Pages workflow now calls this
@@ -114,14 +114,16 @@ Run `bash packaging/web/stage-site.sh --check-only .local-build/web` to check
 the 19 required app assets without copying the build. Normal staging also
 checks that EN/PT/FR/ES home pages link to the staged route.
 
-The remaining publication work is:
+The homepage links directly to the browser app. Keep this CTA prominent beside
+the desktop download button; EN/PT/FR/ES routes are generated from the same
+canonical homepage and translation dictionary.
+
+Remaining validation is:
 
 - browser regression is now green in Chrome and Firefox 162.0.2 after the
   desktop layout adjustment; Safari remains a later platform check;
-- run the new Emscripten build and Pages staging job on GitHub Actions; a manual
-  dispatch defaults to build-only, while main-branch pushes deploy;
-- verify deployed asset paths, WASM MIME type, AudioWorklet startup, audio/file
-  permissions and one imported portable ZIP on the live HTTPS route.
+- confirm audible output on the live route with a physical browser/audio device;
+- Safari remains deferred until a Mac is available.
 
 After the user cleared swap, the host preflight reported 7 GiB available RAM,
 154 MiB of 2 GiB swap in use and 910 GiB free disk. Chrome's targeted desktop
@@ -141,15 +143,9 @@ After the compact desktop layout change, the complete Chrome and Firefox
 regressions passed. The Chrome suite includes the 1920×1006 geometry assertions,
 full FORM controls, localized states, audio lifecycle and unsupported
 AudioWorklet fallback; Firefox 162.0.2 passed its integrated format, ZIP,
-memory/take, mastering, localization and audio lifecycle coverage. The CSS
-source and local preview match, and all 19 required browser assets pass the
-staging check.
-
-This does not deploy the browser app. The local candidate includes the `/web/`
-route and EN/PT/FR/ES home links, but the new Emscripten CI job has not yet run
-on GitHub and the live HTTPS route has not been checked. The public site stays
-unchanged until those gates pass. The currently published standalone and
-plug-in downloads remain as documented above.
+memory/take, mastering, localization and audio lifecycle coverage. The
+published route was smoke-tested separately as recorded in the distribution
+plan.
 
 ## Search and sharing metadata — `seo.py`
 
