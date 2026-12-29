@@ -3876,3 +3876,17 @@ respeitando permissões de áudio e arquivos do navegador.
   foi executado no GitHub. Próximo portão: enviar o candidato ao CI em modo
   build-only, conferir o artefato e então executar o deploy Pages autorizado
   pelo usuário; depois verificar o HTTPS ao vivo.
+
+### Build remoto aprovado e rota de publicação — 29 de dezembro de 2026
+
+- O commit `1dd1f9a` da branch `navalha2-web` passou no workflow manual
+  `Deploy public site`, execução `52214365267`: validação de idiomas/SEO,
+  recompilação sequencial dos três módulos WebAssembly com Emscripten 4.0.10,
+  staging e upload do artefato Pages.
+- A tentativa de publicação separada, execução `52214570387`, foi bloqueada
+  antes de iniciar o job `deploy`. O ambiente `github-pages` tem política de
+  branch personalizada que permite somente `main`; a compilação não falhou.
+- O commit já está em `origin/navalha2-web`; um push adicional confirmou
+  `Everything up-to-date`. Não há PR aberto. Para concluir a publicação, abrir
+  PR de `navalha2-web` para `main`, integrar o candidato e deixar o workflow
+  automático publicar; então conferir a URL HTTPS e o MIME dos módulos WASM.
