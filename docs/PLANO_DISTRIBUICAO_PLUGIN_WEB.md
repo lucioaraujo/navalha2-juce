@@ -3899,7 +3899,11 @@ respeitando permissões de áudio e arquivos do navegador.
 - `https://navalha2.arquiviagem.net/web/` respondeu HTTP 200 como HTML;
   `https://navalha2.arquiviagem.net/web/navalha.wasm` respondeu HTTP 200 com
   `Content-Type: application/wasm`.
-- O app WASM está publicado. O plano pode retomar pela validação de uso no
-  navegador do build publicado e pela sequência de paridade restante; a versão
+- Em Chrome headless, a rota publicada carregou **Carregar exemplo**, iniciou
+  PLAY e aceitou STOP, com os estados “Fontes carregadas” e “Reproduzindo o
+  padrão”. O áudio estava silenciado no teste; a escuta física no navegador
+  publicado segue sem confirmação.
+- O app WASM está publicado. Próximo passo: confirmar escuta física no
+  navegador publicado e continuar a validação da paridade restante; a versão
   JUCE standalone/plugin e a cópia `release-0.2.0` não foram alteradas nesta
   publicação.
