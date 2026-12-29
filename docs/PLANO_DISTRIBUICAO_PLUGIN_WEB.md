@@ -3890,3 +3890,16 @@ respeitando permissões de áudio e arquivos do navegador.
   `Everything up-to-date`. Não há PR aberto. Para concluir a publicação, abrir
   PR de `navalha2-web` para `main`, integrar o candidato e deixar o workflow
   automático publicar; então conferir a URL HTTPS e o MIME dos módulos WASM.
+
+### Publicação e verificação HTTPS — 29 de dezembro de 2026
+
+- PR #5 (`navalha2-web` → `main`) foi integrado por squash no commit
+  `21afeab`. O workflow automático `Deploy public site`, execução
+  `52512129069`, concluiu com sucesso nos jobs `build` e `deploy`.
+- `https://navalha2.arquiviagem.net/web/` respondeu HTTP 200 como HTML;
+  `https://navalha2.arquiviagem.net/web/navalha.wasm` respondeu HTTP 200 com
+  `Content-Type: application/wasm`.
+- O app WASM está publicado. O plano pode retomar pela validação de uso no
+  navegador do build publicado e pela sequência de paridade restante; a versão
+  JUCE standalone/plugin e a cópia `release-0.2.0` não foram alteradas nesta
+  publicação.
